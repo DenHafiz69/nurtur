@@ -30,6 +30,20 @@ type Section struct {
 // work out which notes an account has not seen yet.
 var releases = []Release{
 	{
+		Version: "v0.7.1",
+		Date:    "Dec 1, 2026",
+		Title:   "Automatic end time when editing feed minutes",
+		Summary: "Changing Left or Right minutes in Edit feed now updates the Ended time automatically—no mental math needed when you forget to stop the timer.",
+		Sections: []Section{
+			{
+				Title: "Improved",
+				Items: []string{
+					"Edit feed automatically recalculates Ended from Started plus your Left and Right minutes whenever you edit the minutes (you can still override Ended manually).",
+				},
+			},
+		},
+	},
+	{
 		Version: "v0.7.0",
 		Date:    "Nov 25, 2026",
 		Title:   "Trends tab with growth charts, WHO curves, and daily rhythms",

@@ -1330,6 +1330,71 @@
 
   document.addEventListener("htmx:afterSettle", renderPumpTimer);
 
+  /* ---------- Feed edit auto-end ---------- */
+
+  function parseLocalDateTimeInput(raw) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec((raw || "").trim());
+    if (!m) return null;
+    var d = new Date(
+      Number(m[1]),
+      Number(m[2]) - 1,
+      Number(m[3]),
+      Number(m[4]),
+      Number(m[5]),
+      m[6] ? Number(m[6]) : 0
+    );
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function formatLocalDateTimeInput(d) {
+    var p = function (n) { return n < 10 ? "0" + n : String(n); };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
+      "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+
+  function syncFeedEditEnd(form) {
+    var startEl = form.querySelector('input[name="started_at"]');
+    var endEl = form.querySelector('input[name="ended_at"]');
+    var leftEl = form.querySelector('input[name="left_minutes"]');
+    var rightEl = form.querySelector('input[name="right_minutes"]');
+    if (!startEl || !endEl || !leftEl || !rightEl) return;
+
+    var start = parseLocalDateTimeInput(startEl.value);
+    if (!start) return;
+
+    var left = parseInt(leftEl.value, 10);
+    var right = parseInt(rightEl.value, 10);
+    if (isNaN(left)) left = 0;
+    if (isNaN(right)) right = 0;
+    if (left < 0 || right < 0 || left + right <= 0) return;
+
+    var end = new Date(start.getTime() + (left + right) * 60000);
+    endEl.value = formatLocalDateTimeInput(end);
+  }
+
+  function handleFeedEditChange(event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+    var form = target.closest("[data-feed-edit-form]");
+    if (!form) return;
+
+    if (target.name === "ended_at") {
+      form.dataset.endManual = "1";
+      return;
+    }
+    if (target.name === "left_minutes" || target.name === "right_minutes") {
+      form.dataset.endManual = "";
+      syncFeedEditEnd(form);
+      return;
+    }
+    if (target.name === "started_at" && form.dataset.endManual !== "1") {
+      syncFeedEditEnd(form);
+    }
+  }
+
+  document.addEventListener("input", handleFeedEditChange);
+  document.addEventListener("change", handleFeedEditChange);
+
   /* ---------- Boot ---------- */
 
   var card = timerCard();
