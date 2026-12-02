@@ -30,6 +30,21 @@ type Section struct {
 // work out which notes an account has not seen yet.
 var releases = []Release{
 	{
+		Version: "v0.7.3",
+		Date:    "Dec 2, 2026",
+		Title:   "Fixed 24-hour pattern and progress bars in Trends",
+		Summary: "The 24-hour pattern strip, nursing balance bar, and period duration bars now render with CSP-safe SVG so sleep blocks and feed dots appear at their exact times.",
+		Sections: []Section{
+			{
+				Title: "Fixed",
+				Items: []string{
+					"24-hour pattern sleep blocks and feed/bottle dots in Trends now render across the full clock instead of stacking at 00:00 under strict Content Security Policy.",
+					"Nursing left/right balance bar and period duration bars now render as inline SVG without inline styles.",
+				},
+			},
+		},
+	},
+	{
 		Version: "v0.7.2",
 		Date:    "Dec 2, 2026",
 		Title:   "Opt-in period tracking in Trends",
