@@ -15,6 +15,7 @@ import (
 	"nurtur/internal/feed"
 	"nurtur/internal/growth"
 	"nurtur/internal/intake"
+	"nurtur/internal/period"
 	"nurtur/internal/sleep"
 	"nurtur/internal/view"
 )
@@ -30,6 +31,7 @@ type Input struct {
 	VolumeUnit   intake.Unit
 	FeedingMode  string
 	TrackSolids  bool
+	TrackPeriods bool
 	NightStart   time.Duration
 	NightEnd     time.Duration
 	BirthDate    time.Time
@@ -43,6 +45,7 @@ type Input struct {
 	Diapers []diaper.Diaper
 	Sleeps  []sleep.Session
 	Growth  []growth.Measurement
+	Periods []period.Period
 }
 
 type dayWindow struct {
@@ -88,12 +91,16 @@ func Build(in Input) *view.InsightsView {
 	metric := NormalizeGrowthMetric(in.GrowthMetric)
 	windows := buildDayWindows(now, loc, days)
 
+	todayISO := now.In(loc).Format(period.DateLayout)
+	periodDaySet := buildPeriodDaySet(in.Periods, windows, todayISO)
+
 	growthView := buildGrowthInsights(in.Growth, metric, in.GrowthUnit, in.BirthDate, in.Gender, loc)
-	feedingView := buildFeedingInsights(in.Feeds, in.Bottles, in.Pumps, windows, now, in.VolumeUnit, in.FeedingMode)
+	feedingView := buildFeedingInsights(in.Feeds, in.Bottles, in.Pumps, windows, now, in.VolumeUnit, in.FeedingMode, periodDaySet)
 	sleepView := buildSleepInsights(in.Sleeps, windows, now, loc, in.NightStart, in.NightEnd)
 	patternView := buildPatternStrip(in.Sleeps, in.Feeds, in.Bottles, windows, now, loc, in.NightStart, in.NightEnd)
 	diaperView := buildDiaperInsights(in.Diapers, windows, now)
 	solidsView := buildSolidsInsights(in.Solids, in.TrackSolids)
+	periodView := buildPeriodInsights(in.Periods, in.TrackPeriods, todayISO)
 	snapshot := buildSnapshot(in.BabyName, days, growthView, feedingView, sleepView, diaperView)
 
 	return &view.InsightsView{
@@ -106,6 +113,7 @@ func Build(in Input) *view.InsightsView {
 		Pattern:      patternView,
 		Diapers:      diaperView,
 		Solids:       solidsView,
+		Period:       periodView,
 		Snapshot:     snapshot,
 	}
 }
@@ -463,6 +471,7 @@ func buildFeedingInsights(
 	now time.Time,
 	volUnit intake.Unit,
 	feedingMode string,
+	periodDays map[string]bool,
 ) view.FeedingInsightsView {
 	n := len(windows)
 	out := view.FeedingInsightsView{
@@ -546,6 +555,7 @@ func buildFeedingInsights(
 			}
 			return fmt.Sprintf("%.0f", v)
 		})
+		applyPeriodDays(&chart, windows, periodDays)
 		out.MilkChart = &chart
 	}
 
@@ -567,6 +577,7 @@ func buildFeedingInsights(
 		}, func(v float64) string {
 			return fmt.Sprintf("%.0fm", v)
 		})
+		applyPeriodDays(&chart, windows, periodDays)
 		out.NurseChart = &chart
 	}
 
@@ -1132,4 +1143,170 @@ func dayIndex(windows []dayWindow, t time.Time) int {
 
 func round1(v float64) float64 {
 	return math.Round(v*10) / 10
+}
+
+/* ---------- Period / Cycle ---------- */
+
+func buildPeriodDaySet(periods []period.Period, windows []dayWindow, todayISO string) map[string]bool {
+	set := make(map[string]bool)
+	for _, w := range windows {
+		for _, p := range periods {
+			if p.ContainsDate(w.key, todayISO) {
+				set[w.key] = true
+				break
+			}
+		}
+	}
+	return set
+}
+
+func applyPeriodDays(chart *view.BarChart, windows []dayWindow, periodDays map[string]bool) {
+	if chart == nil || len(periodDays) == 0 {
+		return
+	}
+	for i := range chart.Bars {
+		if i < len(windows) && periodDays[windows[i].key] {
+			chart.Bars[i].IsPeriodDay = true
+			chart.Bars[i].TipValue += " · period day"
+			chart.HasPeriodDays = true
+		}
+	}
+}
+
+func buildPeriodInsights(periods []period.Period, enabled bool, todayISO string) *view.PeriodInsightsView {
+	var live []period.Period
+	for _, p := range periods {
+		if p.DeletedAt == nil {
+			live = append(live, p)
+		}
+	}
+	if !enabled && len(live) == 0 {
+		return nil
+	}
+	sort.Slice(live, func(i, j int) bool {
+		if live[i].StartDate != live[j].StartDate {
+			return live[i].StartDate < live[j].StartDate
+		}
+		return live[i].ID < live[j].ID
+	})
+
+	out := &view.PeriodInsightsView{
+		HasData:  len(live) > 0,
+		TodayISO: todayISO,
+	}
+	if len(live) == 0 {
+		return out
+	}
+
+	latest := live[len(live)-1]
+	todayDate, _ := period.ParseDate(todayISO)
+	latestStart, _ := period.ParseDate(latest.StartDate)
+
+	if latest.Active() {
+		out.Active = true
+		out.ActiveID = latest.ID
+		days := latest.DurationDays(todayISO)
+		out.StatusLabel = fmt.Sprintf("Day %d", days)
+		out.StatusSub = "Started " + formatPeriodDate(latest.StartDate)
+	} else {
+		cycleDay := int(todayDate.Sub(latestStart).Hours()/24) + 1
+		if cycleDay < 1 {
+			cycleDay = 1
+		}
+		out.StatusLabel = fmt.Sprintf("Cycle day %d", cycleDay)
+		out.StatusSub = "Last ended " + formatPeriodDate(latest.EndDate)
+	}
+
+	// Average period length (completed periods, or latest active if none completed).
+	var lenSum, lenCount int
+	for _, p := range live {
+		if p.EndDate != "" {
+			lenSum += p.DurationDays(todayISO)
+			lenCount++
+		}
+	}
+	if lenCount > 0 {
+		out.AvgLength = fmt.Sprintf("%.1f days", float64(lenSum)/float64(lenCount))
+	} else {
+		out.AvgLength = fmt.Sprintf("%d days so far", latest.DurationDays(todayISO))
+	}
+
+	// Cycle lengths between consecutive starts.
+	cycleDaysByIdx := make([]int, len(live))
+	var cycleSum, cycleCount int
+	for i := 1; i < len(live); i++ {
+		prevStart, err1 := period.ParseDate(live[i-1].StartDate)
+		currStart, err2 := period.ParseDate(live[i].StartDate)
+		if err1 == nil && err2 == nil {
+			diff := int(currStart.Sub(prevStart).Hours() / 24)
+			if diff > 0 {
+				cycleDaysByIdx[i] = diff
+				cycleSum += diff
+				cycleCount++
+			}
+		}
+	}
+	if cycleCount > 0 {
+		avgCycle := int(math.Round(float64(cycleSum) / float64(cycleCount)))
+		out.AvgCycle = fmt.Sprintf("%d days", avgCycle)
+		if !latestStart.IsZero() && avgCycle > 0 {
+			estNext := latestStart.AddDate(0, 0, avgCycle)
+			out.NextEstimate = "Est. " + estNext.Format("Jan 2")
+		}
+	}
+
+	// Build up to 6 most recent rows (newest first).
+	maxDur := 7
+	for _, p := range live {
+		if d := p.DurationDays(todayISO); d > maxDur {
+			maxDur = d
+		}
+	}
+	startIdx := 0
+	if len(live) > 6 {
+		startIdx = len(live) - 6
+	}
+	for i := len(live) - 1; i >= startIdx; i-- {
+		p := live[i]
+		dur := p.DurationDays(todayISO)
+		dateLbl := formatPeriodDate(p.StartDate) + " – ongoing"
+		if p.EndDate != "" {
+			if p.EndDate == p.StartDate {
+				dateLbl = formatPeriodDate(p.StartDate)
+			} else {
+				dateLbl = formatPeriodDate(p.StartDate) + " – " + formatPeriodDate(p.EndDate)
+			}
+		}
+		durLbl := fmt.Sprintf("%d day", dur)
+		if dur != 1 {
+			durLbl = fmt.Sprintf("%d days", dur)
+		}
+		cycleLbl := ""
+		if cycleDaysByIdx[i] > 0 {
+			cycleLbl = fmt.Sprintf("%dd cycle", cycleDaysByIdx[i])
+		}
+		pct := float64(dur) / float64(maxDur) * 100
+		if pct < 12 {
+			pct = 12
+		}
+		out.Rows = append(out.Rows, view.PeriodRow{
+			ID:            p.ID,
+			DateLabel:     dateLbl,
+			DurationLabel: durLbl,
+			CycleLabel:    cycleLbl,
+			Active:        p.Active(),
+			Notes:         p.Notes,
+			EditURL:       fmt.Sprintf("/periods/%d/sheet", p.ID),
+			BarPct:        round1(pct),
+		})
+	}
+	return out
+}
+
+func formatPeriodDate(iso string) string {
+	d, err := period.ParseDate(iso)
+	if err != nil {
+		return iso
+	}
+	return d.Format("Jan 2")
 }

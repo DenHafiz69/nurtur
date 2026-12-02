@@ -219,6 +219,16 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH /growth/{id}", s.handleUpdateGrowth)
 	mux.HandleFunc("POST /growth/{id}", s.handleUpdateGrowth) // no-JS fallback
 
+	mux.HandleFunc("GET /periods/sheet", s.handlePeriodSheet)
+	mux.HandleFunc("POST /periods", s.handleCreatePeriod)
+	mux.HandleFunc("POST /periods/{id}/end", s.handleEndPeriod)
+	mux.HandleFunc("GET /periods/{id}/sheet", s.handlePeriodEditPage)
+	mux.HandleFunc("PATCH /periods/{id}", s.handleUpdatePeriod)
+	mux.HandleFunc("POST /periods/{id}", s.handleUpdatePeriod) // no-JS fallback
+	mux.HandleFunc("DELETE /periods/{id}", s.handleDeletePeriod)
+	mux.HandleFunc("POST /periods/{id}/delete", s.handleDeletePeriod)   // no-JS fallback
+	mux.HandleFunc("POST /periods/{id}/restore", s.handleRestorePeriod) // undo
+
 	mux.HandleFunc("GET /album", s.handleAlbumPage)
 	mux.HandleFunc("GET /album/partial", s.handleAlbumPartial)
 	mux.HandleFunc("POST /album/photos", s.handleAlbumUpload)

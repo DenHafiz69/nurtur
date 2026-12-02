@@ -340,6 +340,13 @@
       <span>Growth (weight &amp; height)</span>
       <span class="manual-sheet-arrow">{{icon "arrow-right"}}</span>
     </a>
+    {{if .Trackers.Periods}}
+    <a class="manual-sheet-item" href="/periods/sheet" hx-get="/periods/sheet" hx-target="#action-dialog" hx-swap="innerHTML">
+      <span class="manual-sheet-icon tone-peach">{{icon "calendar"}}</span>
+      <span>Period (start &amp; stop day)</span>
+      <span class="manual-sheet-arrow">{{icon "arrow-right"}}</span>
+    </a>
+    {{end}}
   </div>
 </div>
 {{end}}

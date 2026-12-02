@@ -30,6 +30,22 @@ type Section struct {
 // work out which notes an account has not seen yet.
 var releases = []Release{
 	{
+		Version: "v0.7.2",
+		Date:    "Dec 2, 2026",
+		Title:   "Opt-in period tracking in Trends",
+		Summary: "Track period start and stop days right inside Trends, with subtle period-day highlights on your milk and nursing charts.",
+		Sections: []Section{
+			{
+				Title: "Added",
+				Items: []string{
+					"Optional Period tracking toggle under Settings → Feeding Mode (off by default).",
+					"Cycle & period card in Trends with one-tap Start today / End today, past date logging, average period & cycle lengths, and tap-to-edit entries.",
+					"Subtle period-day highlights on the Milk & Nursing bar charts in Trends to help spot supply changes, while keeping periods out of baby's History timeline.",
+				},
+			},
+		},
+	},
+	{
 		Version: "v0.7.1",
 		Date:    "Dec 1, 2026",
 		Title:   "Automatic end time when editing feed minutes",

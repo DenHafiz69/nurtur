@@ -1,0 +1,78 @@
+{{define "period-sheet"}}
+<div class="sheet-inner">
+  <div class="sheet-grab" data-sheet-drag aria-hidden="true"><div class="sheet-handle"></div></div>
+  <div class="sheet-head">
+    <h2 id="action-dialog-title">Log period</h2>
+    <button type="button" class="icon-btn" data-close-dialog aria-label="Close">{{icon "close"}}</button>
+  </div>
+  <p class="sheet-copy">Enter the start day, and leave End day blank if it's still ongoing.</p>
+
+  <form class="sheet-form" method="post" action="/periods" hx-post="/periods" hx-target="#toast-region" hx-swap="innerHTML" hx-disabled-elt="find button[type='submit']">
+    {{with .PeriodSheet}}
+    <div class="field-pair">
+      <label class="field">
+        <span class="field-label">Start day</span>
+        <input type="date" name="start_date" value="{{.StartDate}}" max="{{.MaxDate}}" required>
+      </label>
+      <label class="field">
+        <span class="field-label">End day (optional)</span>
+        <input type="date" name="end_date" value="{{.EndDate}}" max="{{.MaxDate}}">
+      </label>
+    </div>
+
+    <label class="field">
+      <span class="field-label">Notes (optional)</span>
+      <input type="text" name="notes" maxlength="500" placeholder="Optional note" value="{{.Notes}}">
+    </label>
+
+    {{if .Error}}<p class="field-error" role="alert">{{.Error}}</p>{{end}}
+    {{end}}
+
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-ghost" data-close-dialog>Cancel</button>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+{{end}}
+
+{{define "period-edit"}}
+{{with .PeriodEdit}}
+<div class="sheet-inner">
+  <div class="sheet-grab" data-sheet-drag aria-hidden="true"><div class="sheet-handle"></div></div>
+  <div class="sheet-head">
+    <h2 id="action-dialog-title">Edit period</h2>
+    <button type="button" class="icon-btn" data-close-dialog aria-label="Close">{{icon "close"}}</button>
+  </div>
+
+  <form class="sheet-form" method="post" action="/periods/{{.ID}}" hx-patch="/periods/{{.ID}}" hx-target="#toast-region" hx-swap="innerHTML" hx-disabled-elt="find button[type='submit']">
+    <div class="field-pair">
+      <label class="field">
+        <span class="field-label">Start day</span>
+        <input type="date" name="start_date" value="{{.StartDate}}" max="{{.MaxDate}}" required>
+      </label>
+      <label class="field">
+        <span class="field-label">End day (optional)</span>
+        <input type="date" name="end_date" value="{{.EndDate}}" max="{{.MaxDate}}">
+      </label>
+    </div>
+
+    <label class="field">
+      <span class="field-label">Notes (optional)</span>
+      <input type="text" name="notes" maxlength="500" placeholder="Optional note" value="{{.Notes}}">
+    </label>
+
+    {{if .Error}}<p class="field-error" role="alert">{{.Error}}</p>{{end}}
+
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-ghost" data-close-dialog>Cancel</button>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+
+  <form class="sheet-delete-form" method="post" action="/periods/{{.ID}}/delete" hx-delete="/periods/{{.ID}}" hx-target="#toast-region" hx-swap="innerHTML">
+    <button type="submit" class="btn btn-danger sheet-wide">{{icon "trash"}}<span>Delete period</span></button>
+  </form>
+</div>
+{{end}}
+{{end}}

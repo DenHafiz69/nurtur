@@ -59,6 +59,10 @@ func (s *Server) buildInsights(ctx context.Context, rangeDays int, growthMetric 
 	if err != nil {
 		return nil, err
 	}
+	periodRows, err := s.store.LivePeriods(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	profile, err := s.currentBabyProfile(ctx)
 	if err != nil {
@@ -76,6 +80,7 @@ func (s *Server) buildInsights(ctx context.Context, rangeDays int, growthMetric 
 		VolumeUnit:   s.volumeUnit(ctx),
 		FeedingMode:  trackers.FeedingMode,
 		TrackSolids:  trackers.Solids,
+		TrackPeriods: trackers.Periods,
 		NightStart:   nightStart,
 		NightEnd:     nightEnd,
 		BirthDate:    profile.BirthDate,
@@ -88,6 +93,7 @@ func (s *Server) buildInsights(ctx context.Context, rangeDays int, growthMetric 
 		Diapers:      diapers,
 		Sleeps:       sleeps,
 		Growth:       growthRows,
+		Periods:      periodRows,
 	}), nil
 }
 

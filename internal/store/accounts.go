@@ -229,6 +229,8 @@ func (s *Store) HardDeleteAccount(ctx context.Context, id int64) error {
 			`DELETE FROM bottles WHERE account_id = ?`,
 			`DELETE FROM pumps WHERE account_id = ?`,
 			`DELETE FROM solids WHERE account_id = ?`,
+			`DELETE FROM growth WHERE account_id = ?`,
+			`DELETE FROM periods WHERE account_id = ?`,
 			`DELETE FROM album_photos WHERE account_id = ?`,
 			`DELETE FROM settings WHERE account_id = ?`,
 			`UPDATE invites SET used_account_id = NULL WHERE used_account_id = ?`,

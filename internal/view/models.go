@@ -92,6 +92,8 @@ type PageData struct {
 	SolidEdit    *SolidEditView
 	GrowthSheet  *GrowthSheetView
 	GrowthEdit   *GrowthEditView
+	PeriodSheet  *PeriodSheetView
+	PeriodEdit   *PeriodEditView
 
 	NextSide string // "left" or "right" recommended next nursing side
 	Trackers TrackerSettings
@@ -326,6 +328,7 @@ type SettingsView struct {
 	TrackBottles bool
 	TrackPumps   bool
 	TrackSolids  bool
+	TrackPeriods bool
 	VolumeUnit   string
 	TrackersErr  string
 
@@ -494,6 +497,7 @@ type TrackerSettings struct {
 	Bottles       bool
 	Pumps         bool
 	Solids        bool
+	Periods       bool
 	ShowHybrid    bool   // true when FeedingMode is hybrid or exclusive_pump
 	VolumeUnit    string // "ml" or "oz"
 	BottlePresets []BottlePreset
@@ -648,6 +652,7 @@ type InsightsView struct {
 	Pattern  PatternStripView
 	Diapers  DiaperInsightsView
 	Solids   *SolidsInsightsView
+	Period   *PeriodInsightsView
 	Snapshot SnapshotInsightsView
 }
 
@@ -687,16 +692,17 @@ type LineChart struct {
 
 // ChartBar is one daily bar (optionally stacked with primary + secondary segments).
 type ChartBar struct {
-	X          float64
-	Width      float64
-	PrimaryY   float64
-	PrimaryH   float64
-	SecondaryY float64
-	SecondaryH float64
-	Label      string
-	ShowLabel  bool
-	TipTitle   string
-	TipValue   string
+	X           float64
+	Width       float64
+	PrimaryY    float64
+	PrimaryH    float64
+	SecondaryY  float64
+	SecondaryH  float64
+	Label       string
+	ShowLabel   bool
+	TipTitle    string
+	TipValue    string
+	IsPeriodDay bool
 }
 
 // BarChart holds precomputed SVG coordinates for a daily bar chart.
@@ -715,6 +721,7 @@ type BarChart struct {
 	PrimaryLegend   string
 	SecondaryLegend string
 	HasSecondary    bool
+	HasPeriodDays   bool
 }
 
 // GrowthInsightsView backs the growth progression card with WHO percentiles.
@@ -830,4 +837,51 @@ type SnapshotInsightsView struct {
 type SnapshotItem struct {
 	Label string
 	Value string
+}
+
+// PeriodSheetView backs the period create sheet.
+type PeriodSheetView struct {
+	StartDate  string
+	EndDate    string
+	Notes      string
+	MaxDate    string
+	Error      string
+	ErrorField string
+}
+
+// PeriodEditView backs the period edit sheet.
+type PeriodEditView struct {
+	ID         int64
+	StartDate  string
+	EndDate    string
+	Notes      string
+	MaxDate    string
+	Error      string
+	ErrorField string
+}
+
+// PeriodRow is one logged period displayed in the Trends Cycle card.
+type PeriodRow struct {
+	ID            int64
+	DateLabel     string
+	DurationLabel string
+	CycleLabel    string
+	Active        bool
+	Notes         string
+	EditURL       string
+	BarPct        float64
+}
+
+// PeriodInsightsView backs the Trends Cycle / Period card.
+type PeriodInsightsView struct {
+	HasData      bool
+	Active       bool
+	ActiveID     int64
+	TodayISO     string
+	StatusLabel  string
+	StatusSub    string
+	AvgLength    string
+	AvgCycle     string
+	NextEstimate string
+	Rows         []PeriodRow
 }
