@@ -28,6 +28,7 @@ const (
 	settingTrackBottles     = "track_bottles"
 	settingTrackPumps       = "track_pumps"
 	settingTrackSolids      = "track_solids"
+	settingTrackPeriods     = "track_periods"
 	settingVolumeUnit       = "volume_unit"
 
 	babyGenderGirl = "girl"
@@ -522,6 +523,7 @@ func (s *Server) buildSettings(ctx context.Context) (*view.SettingsView, error) 
 		TrackBottles: trackers.Bottles,
 		TrackPumps:   trackers.Pumps,
 		TrackSolids:  trackers.Solids,
+		TrackPeriods: trackers.Periods,
 		VolumeUnit:   trackers.VolumeUnit,
 
 		SyncMode:   "Local only",
@@ -643,6 +645,7 @@ func (s *Server) trackerSettings(ctx context.Context) view.TrackerSettings {
 		Bottles:       showHybrid,
 		Pumps:         showHybrid,
 		Solids:        values[settingTrackSolids] == "1",
+		Periods:       values[settingTrackPeriods] == "1",
 		ShowHybrid:    showHybrid,
 		VolumeUnit:    string(unit),
 		BottlePresets: presets,
@@ -699,6 +702,7 @@ func (s *Server) handleSaveTrackers(w http.ResponseWriter, r *http.Request) {
 		settingTrackBottles: showHybrid,
 		settingTrackPumps:   showHybrid,
 		settingTrackSolids:  boolVal("track_solids"),
+		settingTrackPeriods: boolVal("track_periods"),
 		settingVolumeUnit:   string(unit),
 	}); err != nil {
 		s.serverError(w, r, err)

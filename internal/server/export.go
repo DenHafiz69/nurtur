@@ -120,6 +120,14 @@ func (s *Server) handleExportJSON(w http.ResponseWriter, r *http.Request) {
 		CreatedAt string `json:"created_at"`
 		DeletedAt string `json:"deleted_at,omitempty"`
 	}
+	type periodJSON struct {
+		ID        int64  `json:"id"`
+		StartDate string `json:"start_date"`
+		EndDate   string `json:"end_date,omitempty"`
+		Notes     string `json:"notes,omitempty"`
+		CreatedAt string `json:"created_at"`
+		DeletedAt string `json:"deleted_at,omitempty"`
+	}
 
 	albums, err := s.store.AllAlbumPhotos(r.Context())
 	if err != nil {
@@ -146,6 +154,11 @@ func (s *Server) handleExportJSON(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	periods, err := s.store.AllPeriods(r.Context())
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 
 	payload := struct {
 		ExportedAt   string            `json:"exported_at"`
@@ -159,6 +172,7 @@ func (s *Server) handleExportJSON(w http.ResponseWriter, r *http.Request) {
 		Pumps        []pumpJSON        `json:"pumps"`
 		Solids       []solidJSON       `json:"solids"`
 		Growth       []growthJSON      `json:"growth"`
+		Periods      []periodJSON      `json:"periods"`
 		AlbumPhotos  []albumJSON       `json:"album_photos"`
 		Settings     map[string]string `json:"settings"`
 		PhotoStorage string            `json:"photo_storage"`
@@ -279,6 +293,16 @@ func (s *Server) handleExportJSON(w http.ResponseWriter, r *http.Request) {
 			Notes:     g.Notes,
 			CreatedAt: view.ISO(g.CreatedAt),
 			DeletedAt: isoPtr(g.DeletedAt),
+		})
+	}
+	for _, p := range periods {
+		payload.Periods = append(payload.Periods, periodJSON{
+			ID:        p.ID,
+			StartDate: p.StartDate,
+			EndDate:   p.EndDate,
+			Notes:     p.Notes,
+			CreatedAt: view.ISO(p.CreatedAt),
+			DeletedAt: isoPtr(p.DeletedAt),
 		})
 	}
 
@@ -501,6 +525,14 @@ func (s *Server) handleExportSQL(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(&b,
 				"INSERT INTO growth (id, logged_at, weight_g, height_mm, head_mm, notes, created_at, deleted_at) VALUES (%d, %s, %d, %d, %d, %s, %s, %s);\n",
 				g.ID, sqlText(view.ISO(g.LoggedAt)), g.WeightG, g.HeightMM, g.HeadMM, sqlNullable(g.Notes), sqlText(view.ISO(g.CreatedAt)), sqlTimePtr(g.DeletedAt),
+			)
+		}
+	}
+	if periods, err := s.store.AllPeriods(r.Context()); err == nil {
+		for _, p := range periods {
+			fmt.Fprintf(&b,
+				"INSERT INTO periods (id, account_id, start_date, end_date, notes, created_at, deleted_at) VALUES (%d, 0, %s, %s, %s, %s, %s);\n",
+				p.ID, sqlText(p.StartDate), sqlNullable(p.EndDate), sqlNullable(p.Notes), sqlText(view.ISO(p.CreatedAt)), sqlTimePtr(p.DeletedAt),
 			)
 		}
 	}

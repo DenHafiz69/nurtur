@@ -6716,3 +6716,90 @@ body.album-viewer-open .app-main {
   font-weight: 800;
   text-align: right;
 }
+
+/* Period / Cycle insights & milk chart period-day highlight */
+.legend-dot.is-period {
+  background: var(--coral-soft);
+  border: 1px solid var(--coral);
+}
+
+.chart-period-bg {
+  fill: var(--coral-soft);
+  opacity: 0.35;
+}
+
+.insights-period-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.insights-action-btn.is-accent {
+  border-color: var(--coral);
+  background: var(--coral);
+  color: var(--on-coral);
+}
+
+.period-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.period-row-link {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-soft);
+  color: inherit;
+  text-decoration: none;
+}
+
+.period-row.is-active .period-row-link {
+  border-color: var(--coral);
+}
+
+.period-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.period-row-dates {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.period-row-meta {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.period-row-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.period-row-bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--coral);
+}
+
+.period-row-note {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
