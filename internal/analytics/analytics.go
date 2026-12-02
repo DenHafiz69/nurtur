@@ -770,6 +770,8 @@ func buildPatternStrip(
 				kind = "night-sleep"
 			}
 			row.Blocks = append(row.Blocks, view.PatternBlock{
+				X:        round1(leftPct * 2.4),
+				W:        round1(widthPct * 2.4),
 				LeftPct:  round1(leftPct),
 				WidthPct: round1(widthPct),
 				Kind:     kind,
@@ -787,6 +789,7 @@ func buildPatternStrip(
 			}
 			pct := f.StartedAt.Sub(w.start).Seconds() / dayDur * 100
 			row.Markers = append(row.Markers, view.PatternMarker{
+				X:       round1(pct * 2.4),
 				LeftPct: round1(pct),
 				Kind:    "feed",
 				Tip:     "Nursed at " + view.FormatClock(f.StartedAt, loc),
@@ -799,6 +802,7 @@ func buildPatternStrip(
 			}
 			pct := b.LoggedAt.Sub(w.start).Seconds() / dayDur * 100
 			row.Markers = append(row.Markers, view.PatternMarker{
+				X:       round1(pct * 2.4),
 				LeftPct: round1(pct),
 				Kind:    "bottle",
 				Tip:     "Bottle at " + view.FormatClock(b.LoggedAt, loc),

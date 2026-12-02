@@ -771,16 +771,19 @@ type SleepInsightsView struct {
 	Chart          BarChart
 }
 
-// PatternBlock is a horizontal interval within a 24-hour day strip.
+// PatternBlock is a horizontal interval within a 24-hour day strip (0..240 SVG units).
 type PatternBlock struct {
+	X        float64
+	W        float64
 	LeftPct  float64
 	WidthPct float64
 	Kind     string // "sleep", "night-sleep"
 	Tip      string
 }
 
-// PatternMarker is a point event (feed/bottle) on a 24-hour day strip.
+// PatternMarker is a point event (feed/bottle) on a 24-hour day strip (0..240 SVG units).
 type PatternMarker struct {
+	X       float64
 	LeftPct float64
 	Kind    string // "feed", "bottle"
 	Tip     string

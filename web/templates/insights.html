@@ -163,7 +163,10 @@
         <span>Right {{.Feeding.RightPct}}%</span>
       </div>
       <div class="insights-balance-track">
-        <div class="insights-balance-left" style="width: {{.Feeding.LeftPct}}%"></div>
+        <svg class="insights-balance-svg" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+          <rect class="insights-balance-bg" x="0" y="0" width="100" height="10" rx="5"/>
+          <rect class="insights-balance-left" x="0" y="0" width="{{.Feeding.LeftPct}}" height="10" rx="5"/>
+        </svg>
       </div>
     </div>
     {{end}}
@@ -265,17 +268,19 @@
       <div class="pattern-row">
         <span class="pattern-day">{{.Label}}</span>
         <div class="pattern-track">
-          <span class="pattern-tick" style="left:25%"></span>
-          <span class="pattern-tick" style="left:50%"></span>
-          <span class="pattern-tick" style="left:75%"></span>
-          {{range .Blocks}}
-          <span class="pattern-block is-{{.Kind}}" style="left:{{.LeftPct}}%;width:{{.WidthPct}}%"
-                tabindex="0" data-tip-title="{{.Tip}}" data-tip-value="" title="{{.Tip}}"></span>
-          {{end}}
-          {{range .Markers}}
-          <span class="pattern-dot is-{{.Kind}}" style="left:{{.LeftPct}}%"
-                tabindex="0" data-tip-title="{{.Tip}}" data-tip-value="" title="{{.Tip}}"></span>
-          {{end}}
+          <svg class="pattern-track-svg" viewBox="0 0 240 20" role="img" aria-label="{{.Label}} 24-hour pattern">
+            <line class="pattern-tick" x1="60" y1="0" x2="60" y2="20"/>
+            <line class="pattern-tick" x1="120" y1="0" x2="120" y2="20"/>
+            <line class="pattern-tick" x1="180" y1="0" x2="180" y2="20"/>
+            {{range .Blocks}}
+            <rect class="pattern-block is-{{.Kind}}" x="{{.X}}" y="2" width="{{.W}}" height="16" rx="4"
+                  tabindex="0" data-tip-title="{{.Tip}}" data-tip-value=""><title>{{.Tip}}</title></rect>
+            {{end}}
+            {{range .Markers}}
+            <circle class="pattern-dot is-{{.Kind}}" cx="{{.X}}" cy="10" r="3.2"
+                    tabindex="0" data-tip-title="{{.Tip}}" data-tip-value=""><title>{{.Tip}}</title></circle>
+            {{end}}
+          </svg>
         </div>
       </div>
       {{end}}
@@ -408,7 +413,9 @@
             <span class="period-row-meta">{{.DurationLabel}}{{if .CycleLabel}} · {{.CycleLabel}}{{end}}</span>
           </div>
           <div class="period-row-track" aria-hidden="true">
-            <span class="period-row-bar" style="width: {{.BarPct}}%"></span>
+            <svg class="period-row-svg" viewBox="0 0 100 7" preserveAspectRatio="none">
+              <rect class="period-row-bar" x="0" y="0" width="{{.BarPct}}" height="7" rx="3.5"/>
+            </svg>
           </div>
           {{if .Notes}}<span class="period-row-note">{{.Notes}}</span>{{end}}
         </a>
