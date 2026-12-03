@@ -121,6 +121,50 @@
     {{end}}
   </article>
 
+  {{/* ---- Mother's View: Cycle Calendar ---- */}}
+  {{with .Period.Calendar}}
+  <article class="insights-card cycle-calendar-card" aria-labelledby="cycle-calendar-title">
+    <div class="cycle-cal-head">
+      <a class="icon-btn cycle-cal-nav"
+         href="/insights?view=mother&amp;month={{.PrevMonth}}&amp;range={{$.Insights.RangeDays}}d&amp;growth={{$.Insights.GrowthMetric}}"
+         hx-get="/insights/partial?view=mother&amp;month={{.PrevMonth}}&amp;range={{$.Insights.RangeDays}}d&amp;growth={{$.Insights.GrowthMetric}}"
+         hx-target="#insights-body" hx-swap="outerHTML"
+         hx-push-url="/insights?view=mother&amp;month={{.PrevMonth}}&amp;range={{$.Insights.RangeDays}}d&amp;growth={{$.Insights.GrowthMetric}}"
+         aria-label="Previous month">{{icon "arrow-left"}}</a>
+      <h2 id="cycle-calendar-title" class="cycle-cal-title">{{.MonthLabel}}</h2>
+      <a class="icon-btn cycle-cal-nav"
+         href="/insights?view=mother&amp;month={{.NextMonth}}&amp;range={{$.Insights.RangeDays}}d&amp;growth={{$.Insights.GrowthMetric}}"
+         hx-get="/insights/partial?view=mother&amp;month={{.NextMonth}}&amp;range={{$.Insights.RangeDays}}d&amp;growth={{$.Insights.GrowthMetric}}"
+         hx-target="#insights-body" hx-swap="outerHTML"
+         hx-push-url="/insights?view=mother&amp;month={{.NextMonth}}&amp;range={{$.Insights.RangeDays}}d&amp;growth={{$.Insights.GrowthMetric}}"
+         aria-label="Next month">{{icon "arrow-right"}}</a>
+    </div>
+
+    <div class="cycle-cal-weekdays" aria-hidden="true">
+      <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+    </div>
+
+    <div class="cycle-cal-grid" role="grid" aria-label="{{.MonthLabel}} cycle calendar">
+      {{range .Weeks}}
+      {{range .}}
+      <span class="cycle-cal-cell{{if not .InMonth}} is-outside{{end}}{{if .IsToday}} is-today{{end}}{{if .Kind}} is-{{.Kind}}{{end}}"
+            title="{{.Title}}" aria-label="{{.Title}}">{{.DayLabel}}</span>
+      {{end}}
+      {{end}}
+    </div>
+
+    <div class="insights-legend cycle-cal-legend">
+      <span class="legend-item"><i class="legend-dot is-cal-period"></i>Period</span>
+      {{if .HasForecast}}
+      <span class="legend-item"><i class="legend-dot is-cal-fertile"></i>Fertile</span>
+      <span class="legend-item"><i class="legend-dot is-cal-ovulation"></i>Ovulation</span>
+      <span class="legend-item"><i class="legend-dot is-cal-predicted"></i>Expected</span>
+      {{end}}
+      <span class="legend-item"><i class="legend-dot is-cal-today"></i>Today</span>
+    </div>
+  </article>
+  {{end}}
+
   {{/* ---- Mother's View: Pumping & Supply ---- */}}
   {{if or .Feeding.ShowPumps .Feeding.HasPumps}}
   <article class="insights-card" aria-labelledby="insights-supply-title">

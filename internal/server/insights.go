@@ -21,7 +21,7 @@ func parseInsightsRange(raw string) int {
 	return analytics.NormalizeRange(n)
 }
 
-func (s *Server) buildInsights(ctx context.Context, viewMode string, rangeDays int, growthMetric string) (*view.InsightsView, error) {
+func (s *Server) buildInsights(ctx context.Context, viewMode string, rangeDays int, growthMetric, calendarMonth string) (*view.InsightsView, error) {
 	now := s.clock.Now().UTC()
 	days := analytics.NormalizeRange(rangeDays)
 	metric := analytics.NormalizeGrowthMetric(growthMetric)
@@ -73,29 +73,30 @@ func (s *Server) buildInsights(ctx context.Context, viewMode string, rangeDays i
 	nightStart, nightEnd := s.nightWindow(ctx)
 
 	return analytics.Build(analytics.Input{
-		Now:          now,
-		Loc:          s.loc,
-		ViewMode:     mode,
-		RangeDays:    days,
-		GrowthMetric: metric,
-		GrowthUnit:   s.growthUnit(ctx),
-		VolumeUnit:   s.volumeUnit(ctx),
-		FeedingMode:  trackers.FeedingMode,
-		TrackSolids:  trackers.Solids,
-		TrackPeriods: trackers.Periods,
-		NightStart:   nightStart,
-		NightEnd:     nightEnd,
-		BirthDate:    profile.BirthDate,
-		Gender:       profile.Gender,
-		BabyName:     profile.Name,
-		Feeds:        feeds,
-		Bottles:      bottles,
-		Pumps:        pumps,
-		Solids:       solids,
-		Diapers:      diapers,
-		Sleeps:       sleeps,
-		Growth:       growthRows,
-		Periods:      periodRows,
+		Now:           now,
+		Loc:           s.loc,
+		ViewMode:      mode,
+		RangeDays:     days,
+		GrowthMetric:  metric,
+		CalendarMonth: strings.TrimSpace(calendarMonth),
+		GrowthUnit:    s.growthUnit(ctx),
+		VolumeUnit:    s.volumeUnit(ctx),
+		FeedingMode:   trackers.FeedingMode,
+		TrackSolids:   trackers.Solids,
+		TrackPeriods:  trackers.Periods,
+		NightStart:    nightStart,
+		NightEnd:      nightEnd,
+		BirthDate:     profile.BirthDate,
+		Gender:        profile.Gender,
+		BabyName:      profile.Name,
+		Feeds:         feeds,
+		Bottles:       bottles,
+		Pumps:         pumps,
+		Solids:        solids,
+		Diapers:       diapers,
+		Sleeps:        sleeps,
+		Growth:        growthRows,
+		Periods:       periodRows,
 	}), nil
 }
 
@@ -108,7 +109,8 @@ func (s *Server) handleInsightsPage(w http.ResponseWriter, r *http.Request) {
 	viewMode := analytics.NormalizeView(r.URL.Query().Get("view"))
 	rangeDays := parseInsightsRange(r.URL.Query().Get("range"))
 	metric := analytics.NormalizeGrowthMetric(r.URL.Query().Get("growth"))
-	insights, err := s.buildInsights(r.Context(), viewMode, rangeDays, metric)
+	calMonth := r.URL.Query().Get("month")
+	insights, err := s.buildInsights(r.Context(), viewMode, rangeDays, metric, calMonth)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -122,7 +124,8 @@ func (s *Server) handleInsightsPartial(w http.ResponseWriter, r *http.Request) {
 	viewMode := analytics.NormalizeView(r.URL.Query().Get("view"))
 	rangeDays := parseInsightsRange(r.URL.Query().Get("range"))
 	metric := analytics.NormalizeGrowthMetric(r.URL.Query().Get("growth"))
-	insights, err := s.buildInsights(r.Context(), viewMode, rangeDays, metric)
+	calMonth := r.URL.Query().Get("month")
+	insights, err := s.buildInsights(r.Context(), viewMode, rangeDays, metric, calMonth)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
