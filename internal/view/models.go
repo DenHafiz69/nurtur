@@ -642,11 +642,12 @@ type AdminAccountRow struct {
 
 // InsightsView backs the /insights analytics tab.
 type InsightsView struct {
-	ViewMode     string // "baby" or "mother"
-	BabyLabel    string
-	RangeDays    int
-	RangeLabel   string
-	GrowthMetric string
+	ViewMode      string // "baby" or "mother"
+	BabyLabel     string
+	RangeDays     int
+	RangeLabel    string
+	GrowthMetric  string
+	CalendarMonth string // YYYY-MM
 
 	Growth   GrowthInsightsView
 	Feeding  FeedingInsightsView
@@ -889,5 +890,26 @@ type PeriodInsightsView struct {
 	AvgLength    string
 	AvgCycle     string
 	NextEstimate string
+	Calendar     CycleCalendarView
 	Rows         []PeriodRow
+}
+
+// CycleCalendarDay is one cell in the Mother's View monthly cycle calendar.
+type CycleCalendarDay struct {
+	DateISO  string
+	DayLabel string
+	InMonth  bool
+	IsToday  bool
+	Kind     string // "", "period", "predicted", "fertile", "ovulation"
+	Title    string
+}
+
+// CycleCalendarView backs the monthly cycle calendar in Mother's View.
+type CycleCalendarView struct {
+	MonthISO    string
+	MonthLabel  string
+	PrevMonth   string
+	NextMonth   string
+	HasForecast bool
+	Weeks       [][]CycleCalendarDay
 }

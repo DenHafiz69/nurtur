@@ -237,7 +237,8 @@ func (s *Server) respondPeriodMutation(w http.ResponseWriter, r *http.Request, t
 	if onInsights(r) {
 		rangeDays := parseInsightsRange(r.URL.Query().Get("range"))
 		metric := strings.TrimSpace(r.URL.Query().Get("growth"))
-		insights, err := s.buildInsights(r.Context(), "mother", rangeDays, metric)
+		calMonth := r.URL.Query().Get("month")
+		insights, err := s.buildInsights(r.Context(), "mother", rangeDays, metric, calMonth)
 		if err != nil {
 			s.serverError(w, r, err)
 			return

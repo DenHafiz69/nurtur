@@ -90,6 +90,9 @@ func TestPeriodTrackingLifecycleAndInsightsOverlay(t *testing.T) {
 		"Pumping &amp; supply",
 		"chart-period-bg",
 		"Period day",
+		"cycle-cal-grid",
+		"Fertile",
+		"Ovulation",
 	} {
 		if !strings.Contains(mBody, want) {
 			t.Errorf("GET /insights?view=mother missing %q", want)
@@ -97,6 +100,13 @@ func TestPeriodTrackingLifecycleAndInsightsOverlay(t *testing.T) {
 	}
 	if strings.Contains(mBody, "Checkup snapshot") {
 		t.Errorf("Mother's View should not include baby Checkup snapshot")
+	}
+
+	// Month navigation works via partial.
+	nextMonth := now.AddDate(0, 1, 0).Format("2006-01")
+	res = env.do(t, http.MethodGet, "/insights/partial?view=mother&month="+nextMonth, nil, true)
+	if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "cycle-cal-grid") {
+		t.Fatalf("GET /insights/partial month nav = %d", res.Code)
 	}
 
 	// Periods do NOT appear in baby's /timeline.

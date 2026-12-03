@@ -6818,3 +6818,117 @@ body.album-viewer-open .app-main {
   color: var(--ink-soft);
   font-size: 12px;
 }
+
+/* Mother's View monthly cycle calendar */
+.cycle-calendar-card {
+  gap: 10px;
+}
+
+.cycle-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cycle-cal-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.cycle-cal-nav {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.cycle-cal-weekdays,
+.cycle-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+
+.cycle-cal-weekdays span {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 800;
+  padding-bottom: 2px;
+}
+
+.cycle-cal-cell {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid transparent;
+}
+
+.cycle-cal-cell.is-outside {
+  color: var(--ink-soft);
+  opacity: 0.45;
+  font-weight: 600;
+}
+
+.cycle-cal-cell.is-period {
+  background: var(--coral);
+  color: var(--on-coral);
+}
+
+.cycle-cal-cell.is-fertile {
+  background: var(--sage);
+  color: var(--ink);
+}
+
+.cycle-cal-cell.is-ovulation {
+  background: var(--sage);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.cycle-cal-cell.is-predicted {
+  background: var(--coral-soft);
+  border: 1.5px dashed var(--coral);
+  color: var(--ink);
+}
+
+.cycle-cal-cell.is-today {
+  box-shadow: 0 0 0 2px var(--sky), inset 0 0 0 2px var(--ink);
+}
+
+.cycle-cal-legend {
+  padding-top: 4px;
+  border-top: 1px dashed var(--line);
+}
+
+.legend-dot.is-cal-period {
+  background: var(--coral);
+}
+
+.legend-dot.is-cal-fertile {
+  background: var(--sage);
+  border: 1px solid var(--line);
+}
+
+.legend-dot.is-cal-ovulation {
+  background: var(--sage);
+  border: 1.5px solid var(--ink);
+}
+
+.legend-dot.is-cal-predicted {
+  background: var(--coral-soft);
+  border: 1.5px dashed var(--coral);
+}
+
+.legend-dot.is-cal-today {
+  background: transparent;
+  border: 2px solid var(--ink);
+}

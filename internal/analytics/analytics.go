@@ -23,21 +23,22 @@ import (
 // Input supplies every raw domain slice and account preference needed to build
 // the Trends page.
 type Input struct {
-	Now          time.Time
-	Loc          *time.Location
-	ViewMode     string
-	RangeDays    int
-	GrowthMetric string
-	GrowthUnit   growth.Unit
-	VolumeUnit   intake.Unit
-	FeedingMode  string
-	TrackSolids  bool
-	TrackPeriods bool
-	NightStart   time.Duration
-	NightEnd     time.Duration
-	BirthDate    time.Time
-	Gender       string
-	BabyName     string
+	Now           time.Time
+	Loc           *time.Location
+	ViewMode      string
+	RangeDays     int
+	GrowthMetric  string
+	CalendarMonth string
+	GrowthUnit    growth.Unit
+	VolumeUnit    intake.Unit
+	FeedingMode   string
+	TrackSolids   bool
+	TrackPeriods  bool
+	NightStart    time.Duration
+	NightEnd      time.Duration
+	BirthDate     time.Time
+	Gender        string
+	BabyName      string
 
 	Feeds   []feed.Feed
 	Bottles []intake.Bottle
@@ -109,7 +110,7 @@ func Build(in Input) *view.InsightsView {
 	patternView := buildPatternStrip(in.Sleeps, in.Feeds, in.Bottles, windows, now, loc, in.NightStart, in.NightEnd)
 	diaperView := buildDiaperInsights(in.Diapers, windows, now)
 	solidsView := buildSolidsInsights(in.Solids, in.TrackSolids)
-	periodView := buildPeriodInsights(in.Periods, in.TrackPeriods, todayISO)
+	periodView := buildPeriodInsights(in.Periods, in.TrackPeriods, todayISO, in.CalendarMonth)
 	snapshot := buildSnapshot(in.BabyName, days, growthView, feedingView, sleepView, diaperView)
 
 	viewMode := NormalizeView(in.ViewMode)
@@ -117,21 +118,26 @@ func Build(in Input) *view.InsightsView {
 	if babyLabel == "" {
 		babyLabel = "Baby"
 	}
+	calMonth := ""
+	if periodView != nil {
+		calMonth = periodView.Calendar.MonthISO
+	}
 
 	return &view.InsightsView{
-		ViewMode:     viewMode,
-		BabyLabel:    babyLabel,
-		RangeDays:    days,
-		RangeLabel:   fmt.Sprintf("Past %d days", days),
-		GrowthMetric: metric,
-		Growth:       growthView,
-		Feeding:      feedingView,
-		Sleep:        sleepView,
-		Pattern:      patternView,
-		Diapers:      diaperView,
-		Solids:       solidsView,
-		Period:       periodView,
-		Snapshot:     snapshot,
+		ViewMode:      viewMode,
+		BabyLabel:     babyLabel,
+		RangeDays:     days,
+		RangeLabel:    fmt.Sprintf("Past %d days", days),
+		GrowthMetric:  metric,
+		CalendarMonth: calMonth,
+		Growth:        growthView,
+		Feeding:       feedingView,
+		Sleep:         sleepView,
+		Pattern:       patternView,
+		Diapers:       diaperView,
+		Solids:        solidsView,
+		Period:        periodView,
+		Snapshot:      snapshot,
 	}
 }
 
@@ -1206,7 +1212,7 @@ func applyPeriodDays(chart *view.BarChart, windows []dayWindow, periodDays map[s
 	}
 }
 
-func buildPeriodInsights(periods []period.Period, enabled bool, todayISO string) *view.PeriodInsightsView {
+func buildPeriodInsights(periods []period.Period, enabled bool, todayISO, calendarMonth string) *view.PeriodInsightsView {
 	var live []period.Period
 	for _, p := range periods {
 		if p.DeletedAt == nil {
@@ -1228,6 +1234,7 @@ func buildPeriodInsights(periods []period.Period, enabled bool, todayISO string)
 		TodayISO: todayISO,
 	}
 	if len(live) == 0 {
+		out.Calendar = buildCycleCalendar(live, todayISO, calendarMonth, 28, 5)
 		return out
 	}
 
@@ -1251,6 +1258,7 @@ func buildPeriodInsights(periods []period.Period, enabled bool, todayISO string)
 	}
 
 	// Average period length (completed periods, or latest active if none completed).
+	avgLen := 5
 	var lenSum, lenCount int
 	for _, p := range live {
 		if p.EndDate != "" {
@@ -1259,12 +1267,17 @@ func buildPeriodInsights(periods []period.Period, enabled bool, todayISO string)
 		}
 	}
 	if lenCount > 0 {
+		avgLen = int(math.Round(float64(lenSum) / float64(lenCount)))
+		if avgLen < 1 {
+			avgLen = 1
+		}
 		out.AvgLength = fmt.Sprintf("%.1f days", float64(lenSum)/float64(lenCount))
 	} else {
 		out.AvgLength = fmt.Sprintf("%d days so far", latest.DurationDays(todayISO))
 	}
 
 	// Cycle lengths between consecutive starts.
+	avgCycle := 28
 	cycleDaysByIdx := make([]int, len(live))
 	var cycleSum, cycleCount int
 	for i := 1; i < len(live); i++ {
@@ -1280,13 +1293,15 @@ func buildPeriodInsights(periods []period.Period, enabled bool, todayISO string)
 		}
 	}
 	if cycleCount > 0 {
-		avgCycle := int(math.Round(float64(cycleSum) / float64(cycleCount)))
+		avgCycle = int(math.Round(float64(cycleSum) / float64(cycleCount)))
 		out.AvgCycle = fmt.Sprintf("%d days", avgCycle)
 		if !latestStart.IsZero() && avgCycle > 0 {
 			estNext := latestStart.AddDate(0, 0, avgCycle)
 			out.NextEstimate = "Est. " + estNext.Format("Jan 2")
 		}
 	}
+
+	out.Calendar = buildCycleCalendar(live, todayISO, calendarMonth, avgCycle, avgLen)
 
 	// Build up to 6 most recent rows (newest first).
 	maxDur := 7
@@ -1342,4 +1357,121 @@ func formatPeriodDate(iso string) string {
 		return iso
 	}
 	return d.Format("Jan 2")
+}
+
+func buildCycleCalendar(live []period.Period, todayISO, monthISO string, avgCycle, avgLen int) view.CycleCalendarView {
+	todayDate, err := period.ParseDate(todayISO)
+	if err != nil {
+		todayDate = time.Now().UTC()
+	}
+	monthStart := time.Date(todayDate.Year(), todayDate.Month(), 1, 0, 0, 0, 0, time.UTC)
+	if parsed, err := time.Parse("2006-01", strings.TrimSpace(monthISO)); err == nil {
+		monthStart = time.Date(parsed.Year(), parsed.Month(), 1, 0, 0, 0, 0, time.UTC)
+	}
+
+	monthLabel := monthStart.Format("January")
+	if monthStart.Year() != todayDate.Year() {
+		monthLabel = monthStart.Format("January 2006")
+	}
+	prevMonth := monthStart.AddDate(0, -1, 0).Format("2006-01")
+	nextMonth := monthStart.AddDate(0, 1, 0).Format("2006-01")
+
+	// Forecast next expected period, ovulation day, and fertile window from latest start.
+	predictedDays := make(map[string]bool)
+	fertileDays := make(map[string]bool)
+	ovulationDay := ""
+	hasForecast := false
+	if len(live) > 0 && avgCycle > 0 && avgLen > 0 {
+		latest := live[len(live)-1]
+		if latestStart, err := period.ParseDate(latest.StartDate); err == nil {
+			hasForecast = true
+			// Project up to 3 cycles forward so navigating ahead/back shows upcoming windows.
+			for c := 1; c <= 3; c++ {
+				nextStart := latestStart.AddDate(0, 0, avgCycle*c)
+				for d := 0; d < avgLen; d++ {
+					predictedDays[nextStart.AddDate(0, 0, d).Format(period.DateLayout)] = true
+				}
+				ov := nextStart.AddDate(0, 0, -14)
+				ovISO := ov.Format(period.DateLayout)
+				if c == 1 {
+					ovulationDay = ovISO
+				}
+				for offset := -5; offset <= 0; offset++ {
+					fISO := ov.AddDate(0, 0, offset).Format(period.DateLayout)
+					if fISO != ovISO {
+						fertileDays[fISO] = true
+					}
+				}
+				if c > 1 {
+					fertileDays[ovISO] = true
+				}
+			}
+		}
+	}
+
+	// Build Sunday-first calendar grid covering the full month.
+	gridStart := monthStart.AddDate(0, 0, -int(monthStart.Weekday()))
+	monthEnd := monthStart.AddDate(0, 1, -1)
+	gridEnd := monthEnd.AddDate(0, 0, 6-int(monthEnd.Weekday()))
+
+	var weeks [][]view.CycleCalendarDay
+	for cur := gridStart; !cur.After(gridEnd); {
+		week := make([]view.CycleCalendarDay, 0, 7)
+		for i := 0; i < 7; i++ {
+			iso := cur.Format(period.DateLayout)
+			inMonth := cur.Month() == monthStart.Month()
+			isToday := iso == todayISO
+
+			kind := ""
+			note := ""
+			for _, p := range live {
+				if p.ContainsDate(iso, todayISO) {
+					kind = "period"
+					note = "Period"
+					break
+				}
+			}
+			if kind == "" {
+				switch {
+				case iso == ovulationDay:
+					kind = "ovulation"
+					note = "Est. ovulation"
+				case fertileDays[iso]:
+					kind = "fertile"
+					note = "Fertile window"
+				case predictedDays[iso]:
+					kind = "predicted"
+					note = "Expected period"
+				}
+			}
+
+			title := cur.Format("Jan 2")
+			if isToday {
+				title += " · Today"
+			}
+			if note != "" {
+				title += " · " + note
+			}
+
+			week = append(week, view.CycleCalendarDay{
+				DateISO:  iso,
+				DayLabel: fmt.Sprintf("%02d", cur.Day()),
+				InMonth:  inMonth,
+				IsToday:  isToday,
+				Kind:     kind,
+				Title:    title,
+			})
+			cur = cur.AddDate(0, 0, 1)
+		}
+		weeks = append(weeks, week)
+	}
+
+	return view.CycleCalendarView{
+		MonthISO:    monthStart.Format("2006-01"),
+		MonthLabel:  monthLabel,
+		PrevMonth:   prevMonth,
+		NextMonth:   nextMonth,
+		HasForecast: hasForecast,
+		Weeks:       weeks,
+	}
 }
