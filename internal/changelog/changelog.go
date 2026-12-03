@@ -30,6 +30,22 @@ type Section struct {
 // work out which notes an account has not seen yet.
 var releases = []Release{
 	{
+		Version: "v0.7.4",
+		Date:    "Dec 3, 2026",
+		Title:   "Mother & Baby Views in Trends, Cycle Calendar, and Album Date Picker",
+		Summary: "Trends now separates Baby's View and Mother's View with a monthly cycle calendar, and Album has a calendar picker with photo glimpses to jump straight to any day.",
+		Sections: []Section{
+			{
+				Title: "Added",
+				Items: []string{
+					"Baby's View and Mother's View switcher in Trends (when period tracking is enabled), keeping baby metrics separate from cycle & pumping supply.",
+					"Monthly cycle calendar in Mother's View showing logged period days, fertile window, estimated ovulation, and expected next period.",
+					"Telegram-style calendar date picker in Album with circular photo glimpses on each day so you can jump straight to any date.",
+				},
+			},
+		},
+	},
+	{
 		Version: "v0.7.3",
 		Date:    "Dec 2, 2026",
 		Title:   "Fixed 24-hour pattern and progress bars in Trends",
