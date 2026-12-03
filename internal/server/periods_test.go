@@ -55,28 +55,48 @@ func TestPeriodTrackingLifecycleAndInsightsOverlay(t *testing.T) {
 		t.Fatalf("create active period = %d: %s", res.Code, res.Body.String())
 	}
 
-	// Log a bottle today so the Milk chart renders with period-day highlight.
+	// Log a bottle and pump today so charts render with period-day highlight.
 	if _, _, err := env.store.CreateBottle(ctx, intake.MilkBreast, 120, now.Add(-1*time.Hour), now, "", false); err != nil {
 		t.Fatalf("create bottle: %v", err)
 	}
+	if _, err := env.store.CreatePump(ctx, intake.SideBoth, 100, 15, now.Add(-2*time.Hour), now, ""); err != nil {
+		t.Fatalf("create pump: %v", err)
+	}
 
-	// Trends shows Cycle card, avg cycle, active status, AND period-day highlight on milk chart.
+	// Default Trends (Baby's View) shows baby cards and view switcher, not Cycle card.
 	res = env.do(t, http.MethodGet, "/insights", nil, false)
 	body := res.Body.String()
 	if res.Code != http.StatusOK {
 		t.Fatalf("GET /insights = %d", res.Code)
+	}
+	if strings.Contains(body, "Cycle &amp; period") {
+		t.Fatalf("expected Cycle & period card only in Mother's View")
+	}
+	if !strings.Contains(body, "view=mother") || !strings.Contains(body, "chart-period-bg") {
+		t.Errorf("GET /insights missing Mother switcher or milk chart period highlight")
+	}
+
+	// Mother's View shows Cycle card, avg cycle, active status, AND Pumping & supply with period-day highlight.
+	res = env.do(t, http.MethodGet, "/insights?view=mother", nil, false)
+	mBody := res.Body.String()
+	if res.Code != http.StatusOK {
+		t.Fatalf("GET /insights?view=mother = %d", res.Code)
 	}
 	for _, want := range []string{
 		"Cycle &amp; period",
 		"Day 2",
 		"29 days",
 		"End today",
+		"Pumping &amp; supply",
 		"chart-period-bg",
 		"Period day",
 	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("GET /insights missing %q", want)
+		if !strings.Contains(mBody, want) {
+			t.Errorf("GET /insights?view=mother missing %q", want)
 		}
+	}
+	if strings.Contains(mBody, "Checkup snapshot") {
+		t.Errorf("Mother's View should not include baby Checkup snapshot")
 	}
 
 	// Periods do NOT appear in baby's /timeline.

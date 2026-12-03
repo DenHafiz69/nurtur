@@ -8,31 +8,154 @@
   <div class="insights-head">
     <div>
       <h1 id="insights-heading" class="page-title">Trends</h1>
-      <p class="page-subtitle">{{.RangeLabel}} · growth, feeding &amp; sleep rhythms</p>
+      <p class="page-subtitle">{{.RangeLabel}} · {{if eq .ViewMode "mother"}}cycle &amp; supply{{else}}growth, feeding &amp; sleep rhythms{{end}}</p>
     </div>
     <nav class="insights-range" aria-label="Time range">
       <a class="insights-pill{{if eq .RangeDays 7}} is-active{{end}}"
-         href="/insights?range=7d&amp;growth={{.GrowthMetric}}"
-         hx-get="/insights/partial?range=7d&amp;growth={{.GrowthMetric}}"
+         href="/insights?view={{.ViewMode}}&amp;range=7d&amp;growth={{.GrowthMetric}}"
+         hx-get="/insights/partial?view={{.ViewMode}}&amp;range=7d&amp;growth={{.GrowthMetric}}"
          hx-target="#insights-body"
          hx-swap="outerHTML"
-         hx-push-url="/insights?range=7d&amp;growth={{.GrowthMetric}}">7d</a>
+         hx-push-url="/insights?view={{.ViewMode}}&amp;range=7d&amp;growth={{.GrowthMetric}}">7d</a>
       <a class="insights-pill{{if eq .RangeDays 14}} is-active{{end}}"
-         href="/insights?range=14d&amp;growth={{.GrowthMetric}}"
-         hx-get="/insights/partial?range=14d&amp;growth={{.GrowthMetric}}"
+         href="/insights?view={{.ViewMode}}&amp;range=14d&amp;growth={{.GrowthMetric}}"
+         hx-get="/insights/partial?view={{.ViewMode}}&amp;range=14d&amp;growth={{.GrowthMetric}}"
          hx-target="#insights-body"
          hx-swap="outerHTML"
-         hx-push-url="/insights?range=14d&amp;growth={{.GrowthMetric}}">14d</a>
+         hx-push-url="/insights?view={{.ViewMode}}&amp;range=14d&amp;growth={{.GrowthMetric}}">14d</a>
       <a class="insights-pill{{if eq .RangeDays 30}} is-active{{end}}"
-         href="/insights?range=30d&amp;growth={{.GrowthMetric}}"
-         hx-get="/insights/partial?range=30d&amp;growth={{.GrowthMetric}}"
+         href="/insights?view={{.ViewMode}}&amp;range=30d&amp;growth={{.GrowthMetric}}"
+         hx-get="/insights/partial?view={{.ViewMode}}&amp;range=30d&amp;growth={{.GrowthMetric}}"
          hx-target="#insights-body"
          hx-swap="outerHTML"
-         hx-push-url="/insights?range=30d&amp;growth={{.GrowthMetric}}">30d</a>
+         hx-push-url="/insights?view={{.ViewMode}}&amp;range=30d&amp;growth={{.GrowthMetric}}">30d</a>
     </nav>
   </div>
 
+  {{if .Period}}
+  <nav class="insights-view-switch" role="tablist" aria-label="Trends view">
+    <a class="insights-seg-btn{{if ne .ViewMode "mother"}} is-active{{end}}"
+       href="/insights?view=baby&amp;range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
+       hx-get="/insights/partial?view=baby&amp;range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
+       hx-target="#insights-body" hx-swap="outerHTML"
+       hx-push-url="/insights?view=baby&amp;range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}">{{.BabyLabel}}</a>
+    <a class="insights-seg-btn{{if eq .ViewMode "mother"}} is-active{{end}}"
+       href="/insights?view=mother&amp;range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
+       hx-get="/insights/partial?view=mother&amp;range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
+       hx-target="#insights-body" hx-swap="outerHTML"
+       hx-push-url="/insights?view=mother&amp;range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}">Mother</a>
+  </nav>
+  {{end}}
+
   <div class="insights-stack">
+  {{if and (eq .ViewMode "mother") .Period}}
+  {{/* ---- Mother's View: Cycle & Period ---- */}}
+  <article class="insights-card insights-period" aria-labelledby="insights-period-title">
+    <div class="insights-card-head">
+      <div>
+        <h2 id="insights-period-title" class="insights-card-title">Cycle &amp; period</h2>
+        <p class="insights-card-sub">{{if .Period.HasData}}{{.Period.StatusSub}}{{else}}Track start and stop days{{end}}</p>
+      </div>
+      <div class="insights-period-actions">
+        {{if .Period.Active}}
+        <form method="post" action="/periods/{{.Period.ActiveID}}/end?view=mother&amp;range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
+              hx-post="/periods/{{.Period.ActiveID}}/end?view=mother&amp;range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
+              hx-target="#insights-body" hx-swap="outerHTML">
+          <input type="hidden" name="end_date" value="{{.Period.TodayISO}}">
+          <button type="submit" class="insights-action-btn is-accent">End today</button>
+        </form>
+        {{else}}
+        <form method="post" action="/periods?view=mother&amp;range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
+              hx-post="/periods?view=mother&amp;range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
+              hx-target="#insights-body" hx-swap="outerHTML">
+          <input type="hidden" name="start_date" value="{{.Period.TodayISO}}">
+          <button type="submit" class="insights-action-btn is-accent">Start today</button>
+        </form>
+        {{end}}
+        <a class="insights-action-btn" href="/periods/sheet" hx-get="/periods/sheet" hx-target="#action-dialog" hx-swap="innerHTML">+ Log</a>
+      </div>
+    </div>
+
+    {{if .Period.HasData}}
+    <div class="insights-kpi-row">
+      <div class="insights-kpi">
+        <span class="insights-kpi-label">{{if .Period.Active}}Period active{{else}}Status{{end}}</span>
+        <strong class="insights-kpi-value">{{.Period.StatusLabel}}</strong>
+      </div>
+      <div class="insights-kpi">
+        <span class="insights-kpi-label">Avg length</span>
+        <strong class="insights-kpi-value">{{.Period.AvgLength}}</strong>
+      </div>
+      {{if .Period.AvgCycle}}
+      <div class="insights-kpi">
+        <span class="insights-kpi-label">Avg cycle</span>
+        <strong class="insights-kpi-value">{{.Period.AvgCycle}}</strong>
+        {{if .Period.NextEstimate}}<span class="insights-kpi-sub">{{.Period.NextEstimate}}</span>{{end}}
+      </div>
+      {{end}}
+    </div>
+
+    <ul class="period-list">
+      {{range .Period.Rows}}
+      <li class="period-row{{if .Active}} is-active{{end}}">
+        <a class="period-row-link" href="{{.EditURL}}" hx-get="{{.EditURL}}" hx-target="#action-dialog" hx-swap="innerHTML">
+          <div class="period-row-top">
+            <span class="period-row-dates">{{.DateLabel}}</span>
+            <span class="period-row-meta">{{.DurationLabel}}{{if .CycleLabel}} · {{.CycleLabel}}{{end}}</span>
+          </div>
+          <div class="period-row-track" aria-hidden="true">
+            <svg class="period-row-svg" viewBox="0 0 100 7" preserveAspectRatio="none">
+              <rect class="period-row-bar" x="0" y="0" width="{{.BarPct}}" height="7" rx="3.5"/>
+            </svg>
+          </div>
+          {{if .Notes}}<span class="period-row-note">{{.Notes}}</span>{{end}}
+        </a>
+      </li>
+      {{end}}
+    </ul>
+    {{if .Period.NextEstimate}}
+    <p class="insights-footnote">Postpartum cycles can be irregular while breastfeeding; estimates adjust as more cycles are logged.</p>
+    {{end}}
+    {{else}}
+    <p class="insights-empty">No periods logged yet. Tap <strong>Start today</strong> or <strong>+ Log</strong> to add past dates.</p>
+    {{end}}
+  </article>
+
+  {{/* ---- Mother's View: Pumping & Supply ---- */}}
+  {{if or .Feeding.ShowPumps .Feeding.HasPumps}}
+  <article class="insights-card" aria-labelledby="insights-supply-title">
+    <div class="insights-card-head">
+      <div>
+        <h2 id="insights-supply-title" class="insights-card-title">Pumping &amp; supply</h2>
+        <p class="insights-card-sub">{{.RangeLabel}} output &amp; cycle overlap</p>
+      </div>
+    </div>
+    {{if .Feeding.HasPumps}}
+    <div class="insights-kpi-row">
+      <div class="insights-kpi">
+        <span class="insights-kpi-label">Avg pumped</span>
+        <strong class="insights-kpi-value">{{.Feeding.AvgPumpPerDay}}</strong>
+        {{if .Feeding.NetPumpLabel}}<span class="insights-kpi-sub">{{.Feeding.NetPumpLabel}}</span>{{end}}
+      </div>
+    </div>
+    {{if .Feeding.PumpChart}}
+    <div class="insights-subchart">
+      <div class="insights-legend">
+        <span class="legend-item"><i class="legend-dot is-milk-breast"></i>Daily pumped</span>
+        {{if .Feeding.PumpChart.HasPeriodDays}}<span class="legend-item"><i class="legend-dot is-period"></i>Period day</span>{{end}}
+        {{if .Feeding.PumpChart.HasAvg}}<span class="legend-avg">{{.Feeding.PumpChart.AvgLabel}}</span>{{end}}
+      </div>
+      {{template "insights-bar-chart" .Feeding.PumpChart}}
+    </div>
+    {{end}}
+    {{else}}
+    <p class="insights-empty">No pump sessions logged in the {{.RangeLabel}}.</p>
+    {{end}}
+  </article>
+  {{end}}
+
+  {{else}}
+  {{/* ---- Baby's View ---- */}}
   {{/* ---- 1. Growth Progression + WHO Percentiles ---- */}}
   <article class="insights-card" aria-labelledby="insights-growth-title">
     <div class="insights-card-head">
@@ -357,80 +480,6 @@
   </article>
   {{end}}
 
-  {{/* ---- 6b. Period / Cycle ---- */}}
-  {{if .Period}}
-  <article class="insights-card insights-period" aria-labelledby="insights-period-title">
-    <div class="insights-card-head">
-      <div>
-        <h2 id="insights-period-title" class="insights-card-title">Cycle &amp; period</h2>
-        <p class="insights-card-sub">{{if .Period.HasData}}{{.Period.StatusSub}}{{else}}Track start and stop days{{end}}</p>
-      </div>
-      <div class="insights-period-actions">
-        {{if .Period.Active}}
-        <form method="post" action="/periods/{{.Period.ActiveID}}/end?range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
-              hx-post="/periods/{{.Period.ActiveID}}/end?range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
-              hx-target="#insights-body" hx-swap="outerHTML">
-          <input type="hidden" name="end_date" value="{{.Period.TodayISO}}">
-          <button type="submit" class="insights-action-btn is-accent">End today</button>
-        </form>
-        {{else}}
-        <form method="post" action="/periods?range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
-              hx-post="/periods?range={{.RangeDays}}d&amp;growth={{.GrowthMetric}}"
-              hx-target="#insights-body" hx-swap="outerHTML">
-          <input type="hidden" name="start_date" value="{{.Period.TodayISO}}">
-          <button type="submit" class="insights-action-btn is-accent">Start today</button>
-        </form>
-        {{end}}
-        <a class="insights-action-btn" href="/periods/sheet" hx-get="/periods/sheet" hx-target="#action-dialog" hx-swap="innerHTML">+ Log</a>
-      </div>
-    </div>
-
-    {{if .Period.HasData}}
-    <div class="insights-kpi-row">
-      <div class="insights-kpi">
-        <span class="insights-kpi-label">{{if .Period.Active}}Period active{{else}}Status{{end}}</span>
-        <strong class="insights-kpi-value">{{.Period.StatusLabel}}</strong>
-      </div>
-      <div class="insights-kpi">
-        <span class="insights-kpi-label">Avg length</span>
-        <strong class="insights-kpi-value">{{.Period.AvgLength}}</strong>
-      </div>
-      {{if .Period.AvgCycle}}
-      <div class="insights-kpi">
-        <span class="insights-kpi-label">Avg cycle</span>
-        <strong class="insights-kpi-value">{{.Period.AvgCycle}}</strong>
-        {{if .Period.NextEstimate}}<span class="insights-kpi-sub">{{.Period.NextEstimate}}</span>{{end}}
-      </div>
-      {{end}}
-    </div>
-
-    <ul class="period-list">
-      {{range .Period.Rows}}
-      <li class="period-row{{if .Active}} is-active{{end}}">
-        <a class="period-row-link" href="{{.EditURL}}" hx-get="{{.EditURL}}" hx-target="#action-dialog" hx-swap="innerHTML">
-          <div class="period-row-top">
-            <span class="period-row-dates">{{.DateLabel}}</span>
-            <span class="period-row-meta">{{.DurationLabel}}{{if .CycleLabel}} · {{.CycleLabel}}{{end}}</span>
-          </div>
-          <div class="period-row-track" aria-hidden="true">
-            <svg class="period-row-svg" viewBox="0 0 100 7" preserveAspectRatio="none">
-              <rect class="period-row-bar" x="0" y="0" width="{{.BarPct}}" height="7" rx="3.5"/>
-            </svg>
-          </div>
-          {{if .Notes}}<span class="period-row-note">{{.Notes}}</span>{{end}}
-        </a>
-      </li>
-      {{end}}
-    </ul>
-    {{if .Period.NextEstimate}}
-    <p class="insights-footnote">Postpartum cycles can be irregular while breastfeeding; estimates adjust as more cycles are logged.</p>
-    {{end}}
-    {{else}}
-    <p class="insights-empty">No periods logged yet. Tap <strong>Start today</strong> or <strong>+ Log</strong> to add past dates.</p>
-    {{end}}
-  </article>
-  {{end}}
-
   {{/* ---- 7. Pediatrician Checkup Snapshot ---- */}}
   {{if .Snapshot.Items}}
   <article class="insights-card insights-snapshot" aria-labelledby="insights-snapshot-title">
@@ -452,6 +501,7 @@
       {{end}}
     </dl>
   </article>
+  {{end}}
   {{end}}
   </div>
 </section>

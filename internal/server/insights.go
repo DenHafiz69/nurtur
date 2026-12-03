@@ -21,10 +21,11 @@ func parseInsightsRange(raw string) int {
 	return analytics.NormalizeRange(n)
 }
 
-func (s *Server) buildInsights(ctx context.Context, rangeDays int, growthMetric string) (*view.InsightsView, error) {
+func (s *Server) buildInsights(ctx context.Context, viewMode string, rangeDays int, growthMetric string) (*view.InsightsView, error) {
 	now := s.clock.Now().UTC()
 	days := analytics.NormalizeRange(rangeDays)
 	metric := analytics.NormalizeGrowthMetric(growthMetric)
+	mode := analytics.NormalizeView(viewMode)
 
 	localNow := now.In(s.loc)
 	todayStart := time.Date(localNow.Year(), localNow.Month(), localNow.Day(), 0, 0, 0, 0, s.loc)
@@ -74,6 +75,7 @@ func (s *Server) buildInsights(ctx context.Context, rangeDays int, growthMetric 
 	return analytics.Build(analytics.Input{
 		Now:          now,
 		Loc:          s.loc,
+		ViewMode:     mode,
 		RangeDays:    days,
 		GrowthMetric: metric,
 		GrowthUnit:   s.growthUnit(ctx),
@@ -103,9 +105,10 @@ func (s *Server) handleInsightsPage(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	viewMode := analytics.NormalizeView(r.URL.Query().Get("view"))
 	rangeDays := parseInsightsRange(r.URL.Query().Get("range"))
 	metric := analytics.NormalizeGrowthMetric(r.URL.Query().Get("growth"))
-	insights, err := s.buildInsights(r.Context(), rangeDays, metric)
+	insights, err := s.buildInsights(r.Context(), viewMode, rangeDays, metric)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
@@ -116,9 +119,10 @@ func (s *Server) handleInsightsPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleInsightsPartial(w http.ResponseWriter, r *http.Request) {
+	viewMode := analytics.NormalizeView(r.URL.Query().Get("view"))
 	rangeDays := parseInsightsRange(r.URL.Query().Get("range"))
 	metric := analytics.NormalizeGrowthMetric(r.URL.Query().Get("growth"))
-	insights, err := s.buildInsights(r.Context(), rangeDays, metric)
+	insights, err := s.buildInsights(r.Context(), viewMode, rangeDays, metric)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
