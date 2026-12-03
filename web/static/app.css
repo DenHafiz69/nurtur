@@ -6932,3 +6932,132 @@ body.album-viewer-open .app-main {
   background: transparent;
   border: 2px solid var(--ink);
 }
+
+/* Album Telegram-style monthly calendar picker */
+.album-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.album-cal-btn {
+  width: 42px;
+  height: 42px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.album-cal-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.album-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.album-cal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.album-cal-navs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.album-cal-nav {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.album-cal-weekdays,
+.album-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px 4px;
+  text-align: center;
+}
+
+.album-cal-weekdays span {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.album-cal-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin: 0 auto;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  text-decoration: none;
+  overflow: hidden;
+  border: 2px solid transparent;
+}
+
+.album-cal-cell.is-outside {
+  color: var(--ink-soft);
+  opacity: 0.45;
+  font-weight: 600;
+}
+
+.album-cal-cell.is-today {
+  background: var(--sky);
+  border-color: var(--ink);
+}
+
+.album-cal-cell.has-photo {
+  color: #fff;
+  box-shadow: 0 2px 6px var(--dock-shadow);
+}
+
+.album-cal-cell.has-photo.is-outside {
+  opacity: 0.85;
+}
+
+.album-cal-cell.has-photo.is-today {
+  border-color: var(--coral);
+}
+
+.album-cal-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.album-cal-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 18, 28, 0.38);
+}
+
+.album-cal-num {
+  position: relative;
+  z-index: 1;
+}
+
+.album-cal-cell.has-photo .album-cal-num {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+.album-cal-footer {
+  margin-top: 2px;
+}
