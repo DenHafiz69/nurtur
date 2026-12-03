@@ -231,6 +231,7 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("GET /album", s.handleAlbumPage)
 	mux.HandleFunc("GET /album/partial", s.handleAlbumPartial)
+	mux.HandleFunc("GET /album/calendar", s.handleAlbumCalendar)
 	mux.HandleFunc("POST /album/photos", s.handleAlbumUpload)
 	mux.HandleFunc("GET /album/photos/{id}/thumb", s.handleAlbumThumb)
 	mux.HandleFunc("GET /album/photos/{id}/full", s.handleAlbumFull)

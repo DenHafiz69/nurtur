@@ -241,6 +241,19 @@ func (s *Store) ListAlbumPhotosBetweenFiltered(ctx context.Context, from, to tim
 	if limit <= 0 || limit > maxAlbumListLimit {
 		limit = maxAlbumListLimit
 	}
+	return s.queryAlbumPhotosBetween(ctx, from, to, filter, limit)
+}
+
+// ListAlbumMonthPhotos returns live photos matching filter in [from, to) for the
+// monthly calendar preview grid, newest first.
+func (s *Store) ListAlbumMonthPhotos(ctx context.Context, from, to time.Time, filter AlbumFilter) ([]album.Photo, error) {
+	if !to.After(from) {
+		return nil, nil
+	}
+	return s.queryAlbumPhotosBetween(ctx, from, to, filter, 2000)
+}
+
+func (s *Store) queryAlbumPhotosBetween(ctx context.Context, from, to time.Time, filter AlbumFilter, limit int) ([]album.Photo, error) {
 	fav, tag := albumFilterArgs(filter)
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT `+albumColumns+` FROM album_photos
@@ -262,10 +275,7 @@ func (s *Store) ListAlbumPhotosBetweenFiltered(ctx context.Context, from, to tim
 		}
 		photos = append(photos, photo)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("store: album photos between: %w", err)
-	}
-	return photos, nil
+	return photos, rows.Err()
 }
 
 // HasAlbumPhotosBefore reports whether any live photo is older than t. It

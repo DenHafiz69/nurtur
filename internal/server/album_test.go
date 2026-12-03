@@ -1216,3 +1216,56 @@ func TestAlbumUploadWithCaptionAndHashtag(t *testing.T) {
 		t.Fatalf("bare # tag status = %d, want 422", badRec.Code)
 	}
 }
+
+func TestAlbumCalendarPicker(t *testing.T) {
+	env := newTestEnv(t)
+	webp := testAlbumWebP(t)
+
+	rec := env.uploadPhoto(t, albumUploadForm{
+		full:     webp,
+		thumb:    webp,
+		uploadID: "0123456789abcdef0123456789abcde9",
+		takenAt:  testNow.Format(time.RFC3339),
+		source:   "exif",
+	})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload = %d", rec.Code)
+	}
+	var resp albumUploadResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+
+	// Album page shows the calendar jump button.
+	page := env.do(t, http.MethodGet, "/album", nil, false)
+	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), "/album/calendar") {
+		t.Fatalf("GET /album missing calendar button, code=%d", page.Code)
+	}
+
+	// Calendar sheet renders the photo's month with thumbnail preview and jump URL.
+	cal := env.do(t, http.MethodGet, "/album/calendar", nil, true)
+	if cal.Code != http.StatusOK {
+		t.Fatalf("GET /album/calendar = %d", cal.Code)
+	}
+	calBody := cal.Body.String()
+	wantThumb := fmt.Sprintf("/album/photos/%d/thumb", resp.ID)
+	for _, want := range []string{
+		"October 2026",
+		wantThumb,
+		"#album-day-2026-10-20",
+		"album-cal-grid",
+	} {
+		if !strings.Contains(calBody, want) {
+			t.Errorf("calendar missing %q", want)
+		}
+	}
+
+	// Switching to a month without photos still renders cleanly without thumbnails.
+	prev := env.do(t, http.MethodGet, "/album/calendar?month=2026-09", nil, true)
+	if prev.Code != http.StatusOK || !strings.Contains(prev.Body.String(), "September 2026") {
+		t.Fatalf("GET /album/calendar?month=2026-09 = %d", prev.Code)
+	}
+	if strings.Contains(prev.Body.String(), wantThumb) {
+		t.Errorf("September 2026 should not contain October thumbnail")
+	}
+}

@@ -34,13 +34,14 @@ type PageData struct {
 	Today  TodaySummary
 	Events []EventRow
 
-	Timeline    *TimelinePageView
-	TimelineDay *TimelineDay // set when a timeline mutation refreshes one day header
-	Settings    *SettingsView
-	Album       *AlbumPageView
-	AlbumEdit   *AlbumEditView
-	Insights    *InsightsView
-	Row         *EventRow
+	Timeline      *TimelinePageView
+	TimelineDay   *TimelineDay // set when a timeline mutation refreshes one day header
+	Settings      *SettingsView
+	Album         *AlbumPageView
+	AlbumEdit     *AlbumEditView
+	AlbumCalendar *AlbumCalendarView
+	Insights      *InsightsView
+	Row           *EventRow
 
 	// DeletedKey is the DOM id suffix for a deleted timeline row's placeholder.
 	DeletedKey string
@@ -303,6 +304,28 @@ type AlbumEditView struct {
 	TimeErr    string
 	CaptionErr string
 	TagErr     string
+}
+
+// AlbumCalendarDay is one cell in the Telegram-style album date picker.
+type AlbumCalendarDay struct {
+	DayNumber  int
+	InMonth    bool
+	IsToday    bool
+	HasPhoto   bool
+	PhotoCount int
+	ThumbURL   string
+	JumpURL    string
+	Title      string
+}
+
+// AlbumCalendarView backs the /album/calendar date-picker sheet.
+type AlbumCalendarView struct {
+	MonthISO    string
+	MonthLabel  string
+	PrevMonth   string
+	NextMonth   string
+	FilterQuery string
+	Weeks       [][]AlbumCalendarDay
 }
 
 // SettingsView backs the settings page.

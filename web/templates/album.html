@@ -6,9 +6,18 @@
       <p class="page-sub">Photos of the small moments.</p>
       <p id="album-count" class="album-count"{{if not .Album.Count}} hidden{{end}}>{{template "album-count-inner" .}}</p>
     </div>
-    <button type="button" class="btn album-add-btn" data-album-add>
-      {{icon "camera"}}<span>Add photos</span>
-    </button>
+    <div class="album-head-actions">
+      {{if or .Album.Count .Album.HasFilters}}
+      <a class="icon-btn album-cal-btn"
+         href="/album/calendar{{if .Album.FilterQuery}}?{{slice .Album.FilterQuery 1}}{{end}}"
+         hx-get="/album/calendar{{if .Album.FilterQuery}}?{{slice .Album.FilterQuery 1}}{{end}}"
+         hx-target="#action-dialog" hx-swap="innerHTML"
+         aria-label="Jump to date">{{icon "calendar"}}</a>
+      {{end}}
+      <button type="button" class="btn album-add-btn" data-album-add>
+        {{icon "camera"}}<span>Add photos</span>
+      </button>
+    </div>
   </div>
   {{if .Album.HasFilters}}
   <nav class="album-filters" aria-label="Filter photos">
@@ -239,4 +248,59 @@
   </span>
   <time class="album-tile-time" datetime="{{iso .TakenAt}}">{{.TimeLabel}}</time>
 </a>
+{{end}}
+
+{{define "album-calendar"}}
+{{with .AlbumCalendar}}
+<div class="sheet-inner album-cal-sheet">
+  <div class="sheet-grab" data-sheet-drag aria-hidden="true"><div class="sheet-handle"></div></div>
+  <div class="album-cal-head">
+    <h2 id="action-dialog-title" class="album-cal-title">{{.MonthLabel}}</h2>
+    <div class="album-cal-navs">
+      <a class="icon-btn album-cal-nav"
+         href="/album/calendar?month={{.PrevMonth}}{{.FilterQuery}}"
+         hx-get="/album/calendar?month={{.PrevMonth}}{{.FilterQuery}}"
+         hx-target="#action-dialog" hx-swap="innerHTML"
+         aria-label="Previous month">{{icon "arrow-left"}}</a>
+      <a class="icon-btn album-cal-nav"
+         href="/album/calendar?month={{.NextMonth}}{{.FilterQuery}}"
+         hx-get="/album/calendar?month={{.NextMonth}}{{.FilterQuery}}"
+         hx-target="#action-dialog" hx-swap="innerHTML"
+         aria-label="Next month">{{icon "arrow-right"}}</a>
+      <button type="button" class="icon-btn" data-close-dialog aria-label="Close">{{icon "close"}}</button>
+    </div>
+  </div>
+
+  <div class="album-cal-weekdays" aria-hidden="true">
+    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+  </div>
+
+  <div class="album-cal-grid" role="grid" aria-label="{{.MonthLabel}} photo calendar">
+    {{range .Weeks}}
+    {{range .}}
+      {{if .HasPhoto}}
+      <a class="album-cal-cell has-photo{{if not .InMonth}} is-outside{{end}}{{if .IsToday}} is-today{{end}}"
+         href="{{.JumpURL}}"
+         title="{{.Title}}"
+         aria-label="{{.Title}}">
+        <img class="album-cal-thumb" src="{{.ThumbURL}}" alt="" loading="lazy" decoding="async">
+        <span class="album-cal-scrim" aria-hidden="true"></span>
+        <span class="album-cal-num">{{.DayNumber}}</span>
+      </a>
+      {{else}}
+      <span class="album-cal-cell{{if not .InMonth}} is-outside{{end}}{{if .IsToday}} is-today{{end}}"
+            title="{{.Title}}"
+            aria-label="{{.Title}}">
+        <span class="album-cal-num">{{.DayNumber}}</span>
+      </span>
+      {{end}}
+    {{end}}
+    {{end}}
+  </div>
+
+  <div class="sheet-actions album-cal-footer">
+    <button type="button" class="btn btn-ghost sheet-wide" data-close-dialog>Close</button>
+  </div>
+</div>
+{{end}}
 {{end}}

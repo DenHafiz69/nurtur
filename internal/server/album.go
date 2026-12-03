@@ -93,6 +93,121 @@ func (s *Server) handleAlbumPartial(w http.ResponseWriter, r *http.Request) {
 	s.writeFragments(w, r, http.StatusOK, "album-days", data, false, nil, "", false, "", "")
 }
 
+// handleAlbumCalendar renders a Telegram-style monthly date picker showing
+// thumbnail previews on dates that have photos so parents can jump straight to a day.
+func (s *Server) handleAlbumCalendar(w http.ResponseWriter, r *http.Request) {
+	filter := albumFilterFromRequest(r)
+	cal, err := s.buildAlbumCalendar(r.Context(), r.URL.Query().Get("month"), filter)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	data, err := s.buildPage(r.Context(), nonceFrom(r.Context()), nil)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	data.View = "album"
+	data.AlbumCalendar = cal
+	if !isHTMX(r) {
+		page, err := s.buildAlbum(r.Context(), time.Time{}, filter)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		data.Album = page
+	}
+	s.renderSheet(w, r, "album-calendar", data)
+}
+
+func (s *Server) buildAlbumCalendar(ctx context.Context, monthParam string, filter store.AlbumFilter) (*view.AlbumCalendarView, error) {
+	now := s.clock.Now().In(s.loc)
+	todayKey := now.Format("2006-01-02")
+
+	monthStart := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, s.loc)
+	rawMonth := strings.TrimSpace(monthParam)
+	if rawMonth != "" {
+		if parsed, err := time.ParseInLocation("2006-01", rawMonth, s.loc); err == nil {
+			monthStart = time.Date(parsed.Year(), parsed.Month(), 1, 0, 0, 0, 0, s.loc)
+		}
+	} else {
+		// Default to the newest photo's month so opening the calendar immediately shows photos.
+		if newest, err := s.store.ListAlbumPhotosFiltered(ctx, time.Time{}, filter, 1); err == nil && len(newest) > 0 {
+			localTaken := newest[0].TakenAt.In(s.loc)
+			monthStart = time.Date(localTaken.Year(), localTaken.Month(), 1, 0, 0, 0, 0, s.loc)
+		}
+	}
+
+	nextMonthStart := monthStart.AddDate(0, 1, 0)
+	photos, err := s.store.ListAlbumMonthPhotos(ctx, monthStart.UTC(), nextMonthStart.UTC(), filter)
+	if err != nil {
+		return nil, err
+	}
+
+	type dayPreview struct {
+		thumbID int64
+		count   int
+	}
+	byDay := make(map[string]*dayPreview)
+	for _, p := range photos {
+		key := p.TakenAt.In(s.loc).Format("2006-01-02")
+		entry, ok := byDay[key]
+		if !ok {
+			byDay[key] = &dayPreview{thumbID: p.ID, count: 1}
+		} else {
+			entry.count++
+		}
+	}
+
+	// Monday-first grid (Mon..Sun) matching Telegram's calendar layout.
+	offset := (int(monthStart.Weekday()) + 6) % 7
+	gridStart := monthStart.AddDate(0, 0, -offset)
+	monthEnd := nextMonthStart.AddDate(0, 0, -1)
+	endOffset := (7 - ((int(monthEnd.Weekday()) + 6) % 7) - 1)
+	gridEnd := monthEnd.AddDate(0, 0, endOffset)
+
+	filterQuery := albumFilterQuery(filter)
+	var weeks [][]view.AlbumCalendarDay
+	for cur := gridStart; !cur.After(gridEnd); {
+		week := make([]view.AlbumCalendarDay, 0, 7)
+		for i := 0; i < 7; i++ {
+			key := cur.Format("2006-01-02")
+			inMonth := cur.Month() == monthStart.Month()
+			isToday := key == todayKey
+			day := view.AlbumCalendarDay{
+				DayNumber: cur.Day(),
+				InMonth:   inMonth,
+				IsToday:   isToday,
+				Title:     cur.Format("Jan 2, 2006"),
+			}
+			if preview, ok := byDay[key]; ok {
+				_, dayEnd := clock.DayBounds(cur, s.loc)
+				day.HasPhoto = true
+				day.PhotoCount = preview.count
+				day.ThumbURL = fmt.Sprintf("/album/photos/%d/thumb", preview.thumbID)
+				day.JumpURL = "/album?before=" + url.QueryEscape(dayEnd.UTC().Format(time.RFC3339)) + filterQuery + "#album-day-" + key
+				if preview.count == 1 {
+					day.Title += " · 1 photo"
+				} else {
+					day.Title += fmt.Sprintf(" · %d photos", preview.count)
+				}
+			}
+			week = append(week, day)
+			cur = cur.AddDate(0, 0, 1)
+		}
+		weeks = append(weeks, week)
+	}
+
+	return &view.AlbumCalendarView{
+		MonthISO:    monthStart.Format("2006-01"),
+		MonthLabel:  monthStart.Format("January 2006"),
+		PrevMonth:   monthStart.AddDate(0, -1, 0).Format("2006-01"),
+		NextMonth:   nextMonthStart.Format("2006-01"),
+		FilterQuery: filterQuery,
+		Weeks:       weeks,
+	}, nil
+}
+
 func albumFilterFromRequest(r *http.Request) store.AlbumFilter {
 	q := r.URL.Query()
 	filter := strings.TrimSpace(q.Get("filter"))
