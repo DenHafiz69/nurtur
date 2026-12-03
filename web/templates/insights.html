@@ -104,8 +104,8 @@
             <span class="period-row-meta">{{.DurationLabel}}{{if .CycleLabel}} · {{.CycleLabel}}{{end}}</span>
           </div>
           <div class="period-row-track" aria-hidden="true">
-            <svg class="period-row-svg" viewBox="0 0 100 7" preserveAspectRatio="none">
-              <rect class="period-row-bar" x="0" y="0" width="{{.BarPct}}" height="7" rx="3.5"/>
+            <svg class="period-row-svg" viewBox="0 0 320 7" preserveAspectRatio="none">
+              <rect class="period-row-bar" x="0" y="0" width="{{.BarW}}" height="7" rx="3.5"/>
             </svg>
           </div>
           {{if .Notes}}<span class="period-row-note">{{.Notes}}</span>{{end}}
@@ -330,9 +330,9 @@
         <span>Right {{.Feeding.RightPct}}%</span>
       </div>
       <div class="insights-balance-track">
-        <svg class="insights-balance-svg" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-          <rect class="insights-balance-bg" x="0" y="0" width="100" height="10" rx="5"/>
-          <rect class="insights-balance-left" x="0" y="0" width="{{.Feeding.LeftPct}}" height="10" rx="5"/>
+        <svg class="insights-balance-svg" viewBox="0 0 320 10" preserveAspectRatio="none" aria-hidden="true">
+          <rect class="insights-balance-bg" x="0" y="0" width="320" height="10" rx="0"/>
+          <rect class="insights-balance-left" x="0" y="0" width="{{.Feeding.LeftBarW}}" height="10" rx="5"/>
         </svg>
       </div>
     </div>

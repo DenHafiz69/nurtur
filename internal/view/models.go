@@ -777,6 +777,7 @@ type FeedingInsightsView struct {
 	AvgFeedDuration string
 	AvgNursePerDay  string
 	LeftPct         int
+	LeftBarW        float64
 	RightPct        int
 	HasBalance      bool
 	AvgPumpPerDay   string
@@ -900,6 +901,7 @@ type PeriodRow struct {
 	Notes         string
 	EditURL       string
 	BarPct        float64
+	BarW          float64
 }
 
 // PeriodInsightsView backs the Trends Cycle / Period card.

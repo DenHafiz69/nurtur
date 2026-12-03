@@ -595,6 +595,7 @@ func buildFeedingInsights(
 		if totalDur > 0 {
 			out.HasBalance = true
 			out.LeftPct = int(math.Round(float64(totalLeft) / float64(totalDur) * 100))
+			out.LeftBarW = round1(float64(out.LeftPct) * 3.2)
 			out.RightPct = 100 - out.LeftPct
 		}
 		chart := buildBarChart(windows, nurseMin, nil, "Nursing", "", func(v float64) string {
@@ -1346,6 +1347,7 @@ func buildPeriodInsights(periods []period.Period, enabled bool, todayISO, calend
 			Notes:         p.Notes,
 			EditURL:       fmt.Sprintf("/periods/%d/sheet", p.ID),
 			BarPct:        round1(pct),
+			BarW:          round1(pct * 3.2),
 		})
 	}
 	return out
