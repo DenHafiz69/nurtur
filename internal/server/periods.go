@@ -231,13 +231,13 @@ func onInsights(r *http.Request) bool {
 
 func (s *Server) respondPeriodMutation(w http.ResponseWriter, r *http.Request, toast *view.Toast) {
 	if !isHTMX(r) {
-		http.Redirect(w, r, "/insights", http.StatusSeeOther)
+		http.Redirect(w, r, "/insights?view=mother", http.StatusSeeOther)
 		return
 	}
 	if onInsights(r) {
 		rangeDays := parseInsightsRange(r.URL.Query().Get("range"))
 		metric := strings.TrimSpace(r.URL.Query().Get("growth"))
-		insights, err := s.buildInsights(r.Context(), rangeDays, metric)
+		insights, err := s.buildInsights(r.Context(), "mother", rangeDays, metric)
 		if err != nil {
 			s.serverError(w, r, err)
 			return
@@ -257,7 +257,7 @@ func (s *Server) respondPeriodMutation(w http.ResponseWriter, r *http.Request, t
 		Toast:            toast,
 		Trigger:          "sheet-saved",
 		TriggerAfterSwap: true,
-		Redirect:         "/insights",
+		Redirect:         "/insights?view=mother",
 	})
 }
 

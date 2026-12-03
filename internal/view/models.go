@@ -642,6 +642,8 @@ type AdminAccountRow struct {
 
 // InsightsView backs the /insights analytics tab.
 type InsightsView struct {
+	ViewMode     string // "baby" or "mother"
+	BabyLabel    string
 	RangeDays    int
 	RangeLabel   string
 	GrowthMetric string
@@ -757,6 +759,7 @@ type FeedingInsightsView struct {
 	NetPumpLabel    string
 	MilkChart       *BarChart
 	NurseChart      *BarChart
+	PumpChart       *BarChart
 }
 
 // SleepInsightsView backs sleep duration, day/night split, and longest stretch.

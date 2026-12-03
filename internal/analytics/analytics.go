@@ -25,6 +25,7 @@ import (
 type Input struct {
 	Now          time.Time
 	Loc          *time.Location
+	ViewMode     string
 	RangeDays    int
 	GrowthMetric string
 	GrowthUnit   growth.Unit
@@ -68,6 +69,14 @@ func NormalizeRange(days int) int {
 	}
 }
 
+// NormalizeView clamps the Trends view mode to "baby" or "mother".
+func NormalizeView(raw string) string {
+	if strings.EqualFold(strings.TrimSpace(raw), "mother") {
+		return "mother"
+	}
+	return "baby"
+}
+
 // NormalizeGrowthMetric clamps the selected growth metric to weight, height, or head.
 func NormalizeGrowthMetric(raw string) string {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
@@ -103,7 +112,15 @@ func Build(in Input) *view.InsightsView {
 	periodView := buildPeriodInsights(in.Periods, in.TrackPeriods, todayISO)
 	snapshot := buildSnapshot(in.BabyName, days, growthView, feedingView, sleepView, diaperView)
 
+	viewMode := NormalizeView(in.ViewMode)
+	babyLabel := strings.TrimSpace(in.BabyName)
+	if babyLabel == "" {
+		babyLabel = "Baby"
+	}
+
 	return &view.InsightsView{
+		ViewMode:     viewMode,
+		BabyLabel:    babyLabel,
 		RangeDays:    days,
 		RangeLabel:   fmt.Sprintf("Past %d days", days),
 		GrowthMetric: metric,
@@ -484,6 +501,7 @@ func buildFeedingInsights(
 	breastML := make([]float64, n)
 	formulaML := make([]float64, n)
 	nurseMin := make([]float64, n)
+	pumpML := make([]float64, n)
 	var (
 		totalBreastML  int
 		totalFormulaML int
@@ -513,7 +531,8 @@ func buildFeedingInsights(
 		if p.DeletedAt != nil {
 			continue
 		}
-		if dayIndex(windows, p.LoggedAt) >= 0 {
+		if idx := dayIndex(windows, p.LoggedAt); idx >= 0 {
+			pumpML[idx] += float64(p.AmountML)
 			totalPumpML += p.AmountML
 		}
 	}
@@ -596,6 +615,16 @@ func buildFeedingInsights(
 				out.NetPumpLabel = "Balanced with bottles"
 			}
 		}
+		chart := buildBarChart(windows, pumpML, nil, "Pumped", "", func(v float64) string {
+			return intake.FormatVolume(int(math.Round(v)), volUnit)
+		}, func(v float64) string {
+			if volUnit == intake.UnitOZ {
+				return fmt.Sprintf("%.0foz", v/29.5735)
+			}
+			return fmt.Sprintf("%.0f", v)
+		})
+		applyPeriodDays(&chart, windows, periodDays)
+		out.PumpChart = &chart
 	}
 
 	return out

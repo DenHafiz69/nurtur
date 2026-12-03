@@ -6286,6 +6286,16 @@ body.album-viewer-open .app-main {
   height: 15px;
 }
 
+.insights-view-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
 .insights-segment {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
