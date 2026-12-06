@@ -349,22 +349,32 @@ func (s *Server) albumRow(photo album.Photo, birthDate time.Time) view.AlbumRow 
 	if alt == "" {
 		alt = "Photo from " + timeLabel
 	}
+	tags := album.ParseTags(photo.Tag)
+	firstTag := ""
+	extraCount := 0
+	if len(tags) > 0 {
+		firstTag = tags[0]
+		extraCount = len(tags) - 1
+	}
 	return view.AlbumRow{
-		ID:          photo.ID,
-		TakenAt:     photo.TakenAt,
-		TimeLabel:   timeLabel,
-		FullLabel:   view.PhotoDateTime(photo.TakenAt, now, s.loc),
-		Alt:         alt,
-		ThumbURL:    fmt.Sprintf("/album/photos/%d/thumb", photo.ID),
-		FullURL:     fmt.Sprintf("/album/photos/%d/full", photo.ID),
-		Width:       photo.Width,
-		Height:      photo.Height,
-		AspectRatio: albumAspect(photo.Width, photo.Height),
-		Caption:     photo.Caption,
-		Favorite:    photo.Favorite,
-		Tag:         photo.Tag,
-		AgeLabel:    view.FormatBabyAge(birthDate, photo.TakenAt, s.loc),
-		RecapLabel:  view.PhotoRecapLabel(photo.TakenAt, now, s.loc),
+		ID:            photo.ID,
+		TakenAt:       photo.TakenAt,
+		TimeLabel:     timeLabel,
+		FullLabel:     view.PhotoDateTime(photo.TakenAt, now, s.loc),
+		Alt:           alt,
+		ThumbURL:      fmt.Sprintf("/album/photos/%d/thumb", photo.ID),
+		FullURL:       fmt.Sprintf("/album/photos/%d/full", photo.ID),
+		Width:         photo.Width,
+		Height:        photo.Height,
+		AspectRatio:   albumAspect(photo.Width, photo.Height),
+		Caption:       photo.Caption,
+		Favorite:      photo.Favorite,
+		Tag:           photo.Tag,
+		Tags:          tags,
+		FirstTag:      firstTag,
+		ExtraTagCount: extraCount,
+		AgeLabel:      view.FormatBabyAge(birthDate, photo.TakenAt, s.loc),
+		RecapLabel:    view.PhotoRecapLabel(photo.TakenAt, now, s.loc),
 	}
 }
 
@@ -924,6 +934,10 @@ func (s *Server) albumPhotoID(w http.ResponseWriter, r *http.Request) (int64, bo
 func (s *Server) buildAlbumEdit(ctx context.Context, photo album.Photo) *view.AlbumEditView {
 	now := s.clock.Now().UTC()
 	tags, _ := s.store.ListAlbumTags(ctx)
+	activeTags := make(map[string]bool)
+	for _, t := range album.ParseTags(photo.Tag) {
+		activeTags[t] = true
+	}
 	return &view.AlbumEditView{
 		ID:         photo.ID,
 		TimeInput:  photo.TakenAt.In(s.loc).Format("2006-01-02T15:04:05"),
@@ -931,8 +945,9 @@ func (s *Server) buildAlbumEdit(ctx context.Context, photo album.Photo) *view.Al
 		CaptionMax: album.MaxCaption,
 		Favorite:   photo.Favorite,
 		Tag:        photo.Tag,
-		TagMax:     album.MaxTag,
+		TagMax:     album.MaxTagsTotal,
 		TagPresets: tags,
+		ActiveTags: activeTags,
 		FullLabel:  view.PhotoDateTime(photo.TakenAt, now, s.loc),
 	}
 }
@@ -1168,6 +1183,7 @@ func (s *Server) albumEditError(w http.ResponseWriter, r *http.Request, edit *vi
 	data.View = "album"
 	edit.TimeErr = fields["taken_at"]
 	edit.CaptionErr = fields["caption"]
+	edit.TagErr = fields["tag"]
 	data.AlbumEdit = edit
 	page, err := s.buildAlbum(r.Context(), time.Time{}, store.AlbumFilter{})
 	if err != nil {

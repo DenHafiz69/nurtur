@@ -273,21 +273,24 @@ type AlbumDay struct {
 // AspectRatio is "portrait", "landscape", or "square" and drives the stable
 // frame shape before the thumbnail finishes loading.
 type AlbumRow struct {
-	ID          int64
-	TakenAt     time.Time
-	TimeLabel   string
-	FullLabel   string
-	Alt         string
-	ThumbURL    string
-	FullURL     string
-	Width       int
-	Height      int
-	AspectRatio string
-	Caption     string
-	Favorite    bool
-	Tag         string
-	AgeLabel    string
-	RecapLabel  string
+	ID            int64
+	TakenAt       time.Time
+	TimeLabel     string
+	FullLabel     string
+	Alt           string
+	ThumbURL      string
+	FullURL       string
+	Width         int
+	Height        int
+	AspectRatio   string
+	Caption       string
+	Favorite      bool
+	Tag           string
+	Tags          []string
+	FirstTag      string
+	ExtraTagCount int
+	AgeLabel      string
+	RecapLabel    string
 }
 
 // AlbumEditView backs the date and caption sheet.
@@ -300,6 +303,7 @@ type AlbumEditView struct {
 	Tag        string
 	TagMax     int
 	TagPresets []string
+	ActiveTags map[string]bool
 	FullLabel  string
 	TimeErr    string
 	CaptionErr string

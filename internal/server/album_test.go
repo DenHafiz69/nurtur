@@ -1269,3 +1269,63 @@ func TestAlbumCalendarPicker(t *testing.T) {
 		t.Errorf("September 2026 should not contain October thumbnail")
 	}
 }
+
+func TestAlbumMultipleHashtagsPerPhoto(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := context.Background()
+	webp := testAlbumWebP(t)
+
+	// Upload a photo with multiple hashtags (space-separated and comma-separated).
+	rec := env.uploadPhoto(t, albumUploadForm{
+		full:     webp,
+		thumb:    webp,
+		uploadID: "0123456789abcdef0123456789abcde8",
+		takenAt:  testNow.Format(time.RFC3339),
+		source:   "exif",
+		extra: map[string]string{
+			"caption": "Sunny day out",
+			"tag":     "#beach #family #first-smile",
+		},
+	})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload = %d\n%s", rec.Code, rec.Body.String())
+	}
+	var resp albumUploadResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+
+	stored, err := env.store.GetAlbumPhoto(ctx, resp.ID)
+	if err != nil {
+		t.Fatalf("GetAlbumPhoto: %v", err)
+	}
+	if stored.Tag != "#beach #family #first-smile" {
+		t.Fatalf("stored.Tag = %q, want %q", stored.Tag, "#beach #family #first-smile")
+	}
+
+	// Tile shows first tag + extra count badge, and data-tag holds all tags.
+	if !strings.Contains(resp.TileHTML, "#beach +2") || !strings.Contains(resp.TileHTML, `data-tag="#beach #family #first-smile"`) {
+		t.Fatalf("unexpected tile HTML:\n%s", resp.TileHTML)
+	}
+
+	// Filtering by any individual tag returns the photo, while a prefix tag does not.
+	for _, tag := range []string{"#beach", "#family", "#first-smile"} {
+		page := env.do(t, http.MethodGet, "/album?tag="+url.QueryEscape(tag), nil, false)
+		if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), fmt.Sprintf("album-photo-%d", resp.ID)) {
+			t.Errorf("filter by %s missing photo %d (status=%d)", tag, resp.ID, page.Code)
+		}
+	}
+	nonMatch := env.do(t, http.MethodGet, "/album?tag="+url.QueryEscape("#beac"), nil, false)
+	if nonMatch.Code != http.StatusOK || strings.Contains(nonMatch.Body.String(), fmt.Sprintf("album-photo-%d", resp.ID)) {
+		t.Errorf("partial prefix #beac should not match #beach")
+	}
+
+	// ListAlbumTags returns each individual hashtag separately.
+	tags, err := env.store.ListAlbumTags(ctx)
+	if err != nil {
+		t.Fatalf("ListAlbumTags: %v", err)
+	}
+	if len(tags) != 3 || tags[0] != "#beach" || tags[1] != "#family" || tags[2] != "#first-smile" {
+		t.Fatalf("ListAlbumTags = %v, want [#beach #family #first-smile]", tags)
+	}
+}

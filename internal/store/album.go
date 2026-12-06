@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -198,7 +199,7 @@ func (s *Store) ListAlbumPhotosFiltered(ctx context.Context, before time.Time, f
 	fav, tag := albumFilterArgs(filter)
 	query := `SELECT ` + albumColumns + ` FROM album_photos
 		WHERE account_id = ? AND deleted_at IS NULL
-		AND (? = 0 OR favorite = 1) AND (? = '' OR tag = ?)`
+		AND (? = 0 OR favorite = 1) AND (? = '' OR INSTR(' ' || tag || ' ', ' ' || ? || ' ') > 0)`
 	args := []any{AccountID(ctx), fav, tag, tag}
 	if !before.IsZero() {
 		query += ` AND taken_at < ?`
@@ -258,7 +259,7 @@ func (s *Store) queryAlbumPhotosBetween(ctx context.Context, from, to time.Time,
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT `+albumColumns+` FROM album_photos
 		WHERE account_id = ? AND deleted_at IS NULL AND taken_at >= ? AND taken_at < ?
-		AND (? = 0 OR favorite = 1) AND (? = '' OR tag = ?)
+		AND (? = 0 OR favorite = 1) AND (? = '' OR INSTR(' ' || tag || ' ', ' ' || ? || ' ') > 0)
 		ORDER BY taken_at DESC, id DESC
 		LIMIT ?`,
 		AccountID(ctx), encodeTime(from), encodeTime(to), fav, tag, tag, limit)
@@ -292,7 +293,7 @@ func (s *Store) HasAlbumPhotosBeforeFiltered(ctx context.Context, before time.Ti
 		SELECT CASE WHEN EXISTS (
 			SELECT 1 FROM album_photos
 			WHERE account_id = ? AND deleted_at IS NULL AND taken_at < ?
-			AND (? = 0 OR favorite = 1) AND (? = '' OR tag = ?)
+			AND (? = 0 OR favorite = 1) AND (? = '' OR INSTR(' ' || tag || ' ', ' ' || ? || ' ') > 0)
 		) THEN 1 ELSE 0 END`,
 		AccountID(ctx), encodeTime(before), fav, tag, tag,
 	).Scan(&exists)
@@ -314,7 +315,7 @@ func (s *Store) CountAlbumPhotosFiltered(ctx context.Context, filter AlbumFilter
 	err := s.db.QueryRowContext(ctx, `
 		SELECT COUNT(1) FROM album_photos
 		WHERE account_id = ? AND deleted_at IS NULL
-		AND (? = 0 OR favorite = 1) AND (? = '' OR tag = ?)`,
+		AND (? = 0 OR favorite = 1) AND (? = '' OR INSTR(' ' || tag || ' ', ' ' || ? || ' ') > 0)`,
 		AccountID(ctx), fav, tag, tag,
 	).Scan(&count)
 	if err != nil {
@@ -336,17 +337,27 @@ func (s *Store) ListAlbumTags(ctx context.Context) ([]string, error) {
 	}
 	defer rows.Close()
 
+	seen := make(map[string]bool)
 	var tags []string
 	for rows.Next() {
-		var tag string
-		if err := rows.Scan(&tag); err != nil {
+		var raw string
+		if err := rows.Scan(&raw); err != nil {
 			return nil, fmt.Errorf("store: scan album tag: %w", err)
 		}
-		tags = append(tags, tag)
+		for _, tok := range album.ParseTags(raw) {
+			if tok == "" || tok == "#" {
+				continue
+			}
+			if !seen[tok] {
+				seen[tok] = true
+				tags = append(tags, tok)
+			}
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("store: list album tags: %w", err)
 	}
+	sort.Strings(tags)
 	return tags, nil
 }
 
