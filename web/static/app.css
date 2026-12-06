@@ -1883,6 +1883,12 @@ input[type="number"] {
   font-weight: 700;
 }
 
+.field-hint {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .adjust-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3315,6 +3321,41 @@ html:not(.js) [data-album-add] {
   font-size: 13px;
   font-weight: 700;
   line-height: 1.3;
+}
+
+.album-viewer-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  margin: 5px 0 0;
+  color: rgba(255, 249, 245, 0.86);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.album-viewer-location[hidden] {
+  display: none;
+}
+
+.album-viewer-location:hover,
+.album-viewer-location:focus-visible {
+  color: #fff9f5;
+  text-decoration: underline;
+}
+
+.album-viewer-location .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.album-viewer-location span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .album-viewer-caption {

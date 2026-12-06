@@ -128,6 +128,11 @@
     });
   }
 
+  function formatGps(gps) {
+    if (!gps || typeof gps.lat !== "number" || typeof gps.lng !== "number") return "";
+    return gps.lat.toFixed(6) + ", " + gps.lng.toFixed(6);
+  }
+
   function openUploadMeta(files) {
     var dialog = find("album-upload-meta");
     if (!dialog) {
@@ -141,9 +146,23 @@
         : files.length + " photos ready to upload.";
     }
     var form = dialog.querySelector("[data-album-upload-meta-form]");
+    var locInput = form ? form.querySelector('input[name="location"]') : null;
+    var locHint = form ? form.querySelector("[data-album-location-hint]") : null;
     if (form) {
       form.reset();
       syncTagPresets(form, "");
+    }
+    if (locInput) {
+      delete locInput.dataset.gpsPrefilled;
+    }
+    if (locHint) {
+      if (files.length > 1) {
+        locHint.textContent = "Leave blank to use each photo's GPS if available.";
+        locHint.hidden = false;
+      } else {
+        locHint.textContent = "";
+        locHint.hidden = true;
+      }
     }
     if (!dialog.open) {
       if (typeof dialog.showModal === "function") {
@@ -158,6 +177,21 @@
     }
     var captionField = dialog.querySelector('textarea[name="caption"]');
     if (captionField) captionField.focus();
+
+    if (files.length === 1 && locInput) {
+      var targetFile = files[0];
+      readExif(targetFile).then(function (exif) {
+        if (!dialog.open || pendingFiles.length !== 1 || pendingFiles[0] !== targetFile) return;
+        if (!exif || !exif.gps) return;
+        if (locInput.value.trim() !== "") return;
+        locInput.value = formatGps(exif.gps);
+        locInput.dataset.gpsPrefilled = "1";
+        if (locHint) {
+          locHint.textContent = "Detected from photo GPS.";
+          locHint.hidden = false;
+        }
+      });
+    }
   }
 
   function closeUploadMeta(clearPending) {
@@ -248,9 +282,13 @@
     event.preventDefault();
     var captionEl = form.querySelector('textarea[name="caption"]');
     var tagEl = form.querySelector('input[name="tag"]');
+    var locEl = form.querySelector('input[name="location"]');
+    var locValue = locEl ? locEl.value.trim() : "";
     var details = {
       caption: captionEl ? captionEl.value.trim() : "",
-      tag: tagEl ? tagEl.value.trim() : ""
+      tag: tagEl ? tagEl.value.trim() : "",
+      location: locValue,
+      skipAutoGps: !!(locEl && locEl.dataset.gpsPrefilled === "1" && !locValue)
     };
     var files = pendingFiles.slice();
     pendingFiles = [];
@@ -341,6 +379,8 @@
       tag: tile.getAttribute("data-tag") || "",
       ageLabel: tile.getAttribute("data-age-label") || "",
       recapLabel: tile.getAttribute("data-recap-label") || "",
+      locationLabel: tile.getAttribute("data-location-label") || "",
+      locationURL: tile.getAttribute("data-location-url") || "",
       alt: (img && img.alt) || "",
       editURL: tile.getAttribute("data-edit-url") || "",
       downloadURL: tile.getAttribute("data-download-url") || tile.getAttribute("href")
@@ -421,6 +461,8 @@
     var image = dialog.querySelector("[data-album-viewer-image]");
     var date = dialog.querySelector("[data-album-viewer-date]");
     var meta = dialog.querySelector("[data-album-viewer-meta]");
+    var location = dialog.querySelector("[data-album-viewer-location]");
+    var locationLabel = dialog.querySelector("[data-album-viewer-location-label]");
     var caption = dialog.querySelector("[data-album-viewer-caption]");
     var fav = dialog.querySelector("[data-album-viewer-fav]");
     var favLabel = dialog.querySelector("[data-album-viewer-fav-label]");
@@ -442,6 +484,17 @@
       if (item.tag) parts.push(item.tag);
       meta.textContent = parts.join(" · ");
       meta.hidden = parts.length === 0;
+    }
+    if (location) {
+      var hasLoc = !!(item.locationLabel && item.locationURL);
+      location.hidden = !hasLoc;
+      if (hasLoc) {
+        location.href = item.locationURL;
+        if (locationLabel) locationLabel.textContent = item.locationLabel;
+      } else {
+        location.href = "#";
+        if (locationLabel) locationLabel.textContent = "";
+      }
     }
     if (caption) {
       caption.textContent = item.caption;
@@ -593,9 +646,10 @@
     setEditError(form, "taken_at", errors.taken_at);
     setEditError(form, "caption", errors.caption);
     setEditError(form, "tag", errors.tag);
+    setEditError(form, "location", errors.location);
     var general = form.querySelector('[data-album-edit-error="general"]');
     var message = data.error || "";
-    if (!message && (errors.taken_at || errors.caption || errors.tag)) {
+    if (!message && (errors.taken_at || errors.caption || errors.tag || errors.location)) {
       message = "Check the highlighted fields and try again.";
     }
     if (!message) message = "Couldn't save that. Try again.";
@@ -800,6 +854,8 @@
       uploadID: newUploadID(),
       caption: details && details.caption ? details.caption : "",
       tag: details && details.tag ? details.tag : "",
+      location: details && details.location ? details.location : "",
+      skipAutoGps: !!(details && details.skipAutoGps),
       state: "queued",
       prepared: false,
       cancelled: false,
@@ -866,7 +922,8 @@
         job.thumb = prepared.thumb;
         job.meta = {
           takenAt: prepared.takenAt,
-          source: prepared.source
+          source: prepared.source,
+          location: prepared.gps ? formatGps(prepared.gps) : ""
         };
         job.prepared = true;
         job.state = "uploading";
@@ -912,7 +969,8 @@
         return decodeImage(file).then(function (source) {
           return {
             source: source,
-            date: chooseDate(exif, file)
+            date: chooseDate(exif, file),
+            gps: exif && exif.gps ? exif.gps : null
           };
         });
       })
@@ -931,7 +989,8 @@
               full: full,
               thumb: thumb,
               takenAt: decoded.date.takenAt,
-              source: decoded.date.source
+              source: decoded.date.source,
+              gps: decoded.gps
             };
           });
         });
@@ -1098,20 +1157,39 @@
     if (view.getUint16(start + 2, little) !== 42) return null;
 
     var exifOffset = null;
+    var gpsOffset = null;
     var orientation = 1;
     var dateRaw = null;
     var offsetRaw = null;
+    var gpsLatRef = null;
+    var gpsLat = null;
+    var gpsLngRef = null;
+    var gpsLng = null;
     var visited = {};
 
-    function readEntry(entry) {
+    function readEntry(entry, isGps) {
       var tag = view.getUint16(entry, little);
       var type = view.getUint16(entry + 2, little);
       var count = view.getUint32(entry + 4, little);
       var valueOffset = entry + 8;
+      if (isGps) {
+        if (tag === 0x0001 && type === 2) {
+          gpsLatRef = readAscii(view, start, length, valueOffset, count, little);
+        } else if (tag === 0x0002 && type === 5 && count >= 3) {
+          gpsLat = readGpsCoord(view, start, length, valueOffset, little);
+        } else if (tag === 0x0003 && type === 2) {
+          gpsLngRef = readAscii(view, start, length, valueOffset, count, little);
+        } else if (tag === 0x0004 && type === 5 && count >= 3) {
+          gpsLng = readGpsCoord(view, start, length, valueOffset, little);
+        }
+        return;
+      }
       if (tag === 0x0112 && type === 3 && count >= 1) {
         orientation = view.getUint16(entry + 8, little);
       } else if (tag === 0x8769 && type === 4 && count >= 1) {
         exifOffset = view.getUint32(entry + 8, little);
+      } else if (tag === 0x8825 && type === 4 && count >= 1) {
+        gpsOffset = view.getUint32(entry + 8, little);
       } else if (tag === 0x9003 && type === 2) {
         dateRaw = readAscii(view, start, length, valueOffset, count, little);
       } else if (tag === 0x9011 && type === 2) {
@@ -1119,7 +1197,7 @@
       }
     }
 
-    function readIFD(relative) {
+    function readIFD(relative, isGps) {
       if (relative == null || visited[relative]) return;
       visited[relative] = true;
       var ifd = start + relative;
@@ -1127,23 +1205,56 @@
       var count = view.getUint16(ifd, little);
       if (count > 512 || ifd + 2 + count * 12 > start + length) return;
       for (var i = 0; i < count; i++) {
-        readEntry(ifd + 2 + i * 12);
+        readEntry(ifd + 2 + i * 12, isGps);
       }
     }
 
     var ifd0 = view.getUint32(start + 4, little);
-    readIFD(ifd0);
-    if (exifOffset != null) readIFD(exifOffset);
+    readIFD(ifd0, false);
+    if (exifOffset != null) readIFD(exifOffset, false);
+    if (gpsOffset != null) readIFD(gpsOffset, true);
+
+    var gps = null;
+    if (gpsLat != null && gpsLng != null) {
+      var lat = gpsLat;
+      var lng = gpsLng;
+      if (gpsLatRef && gpsLatRef.trim().toUpperCase() === "S") lat = -lat;
+      if (gpsLngRef && gpsLngRef.trim().toUpperCase() === "W") lng = -lng;
+      if (isFinite(lat) && isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        gps = { lat: lat, lng: lng };
+      }
+    }
 
     var takenAt = parseExifDate(dateRaw, offsetRaw);
-    if (!takenAt && !dateRaw) return null;
-    return { takenAt: takenAt, orientation: orientation };
+    if (!takenAt && !dateRaw && !gps) return null;
+    return { takenAt: takenAt, orientation: orientation, gps: gps };
+  }
+
+  function readGpsCoord(view, start, length, entryValueOffset, little) {
+    var value = view.getUint32(entryValueOffset, little);
+    var at = start + value;
+    if (value + 24 > length || at + 24 > view.byteLength) return null;
+    var degNum = view.getUint32(at, little);
+    var degDen = view.getUint32(at + 4, little);
+    var minNum = view.getUint32(at + 8, little);
+    var minDen = view.getUint32(at + 12, little);
+    var secNum = view.getUint32(at + 16, little);
+    var secDen = view.getUint32(at + 20, little);
+    if (!degDen || !minDen || !secDen) return null;
+    var coord = degNum / degDen + minNum / minDen / 60 + secNum / secDen / 3600;
+    return isFinite(coord) ? coord : null;
   }
 
   function readAscii(view, start, length, entryValueOffset, count, little) {
-    var value = view.getUint32(entryValueOffset, little);
-    var at = start + value;
-    if (value + count > length || at + count > view.byteLength) return null;
+    var at;
+    if (count <= 4) {
+      at = entryValueOffset;
+      if (at + count > view.byteLength) return null;
+    } else {
+      var value = view.getUint32(entryValueOffset, little);
+      at = start + value;
+      if (value + count > length || at + count > view.byteLength) return null;
+    }
     var text = "";
     for (var i = 0; i < count; i++) {
       var code = view.getUint8(at + i);
@@ -1192,6 +1303,8 @@
       form.append("taken_at_source", job.meta.source);
       if (job.caption) form.append("caption", job.caption);
       if (job.tag) form.append("tag", job.tag);
+      var location = job.location || (!job.skipAutoGps && job.meta && job.meta.location) || "";
+      if (location) form.append("location", location);
       form.append("full", job.full, uploadName("full", job.full.type));
       form.append("thumb", job.thumb, uploadName("thumb", job.thumb.type));
       var oldest = oldestLoadedStart();

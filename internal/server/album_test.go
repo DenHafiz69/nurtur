@@ -1329,3 +1329,74 @@ func TestAlbumMultipleHashtagsPerPhoto(t *testing.T) {
 		t.Fatalf("ListAlbumTags = %v, want [#beach #family #first-smile]", tags)
 	}
 }
+
+func TestAlbumLocationUploadAndEdit(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := context.Background()
+	webp := testAlbumWebP(t)
+
+	// Upload a photo with a Google Maps link containing a place name and coordinates.
+	rec := env.uploadPhoto(t, albumUploadForm{
+		full:     webp,
+		thumb:    webp,
+		uploadID: "0123456789abcdef0123456789abcde9",
+		takenAt:  testNow.Format(time.RFC3339),
+		source:   "exif",
+		extra: map[string]string{
+			"caption":  "Park walk",
+			"location": "https://www.google.com/maps/place/KLCC+Park/@3.1556,101.7145,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d3.1578!4d101.7117",
+		},
+	})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload = %d\n%s", rec.Code, rec.Body.String())
+	}
+	var resp albumUploadResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+
+	stored, err := env.store.GetAlbumPhoto(ctx, resp.ID)
+	if err != nil {
+		t.Fatalf("GetAlbumPhoto: %v", err)
+	}
+	if stored.LocationName != "KLCC Park" || stored.LocationLat == nil || stored.LocationLng == nil {
+		t.Fatalf("stored location = (%q, %v, %v)", stored.LocationName, stored.LocationLat, stored.LocationLng)
+	}
+	if !strings.Contains(resp.TileHTML, `data-location-label="KLCC Park"`) ||
+		!strings.Contains(resp.TileHTML, `data-location-url="https://www.google.com/maps/search/?api=1&amp;query=3.157800,101.711700"`) {
+		t.Fatalf("tile HTML missing location attributes:\n%s", resp.TileHTML)
+	}
+
+	// Edit sheet pre-populates the formatted location.
+	idStr := strconv.FormatInt(resp.ID, 10)
+	editSheet := env.do(t, http.MethodGet, "/album/photos/"+idStr+"/edit", nil, true)
+	if editSheet.Code != http.StatusOK || !strings.Contains(editSheet.Body.String(), "KLCC Park (3.157800, 101.711700)") {
+		t.Fatalf("edit sheet missing pre-filled location (status=%d)\n%s", editSheet.Code, editSheet.Body.String())
+	}
+
+	// Updating to raw GPS coordinates updates both store and tile attributes.
+	patchRec := env.albumJSON(t, http.MethodPatch, "/album/photos/"+idStr, url.Values{
+		"taken_at": {testNow.In(env.server.loc).Format("2006-01-02T15:04:05")},
+		"caption":  {"Park walk"},
+		"location": {"3.1390, 101.6869"},
+	})
+	if patchRec.Code != http.StatusOK {
+		t.Fatalf("patch = %d\n%s", patchRec.Code, patchRec.Body.String())
+	}
+	updated, err := env.store.GetAlbumPhoto(ctx, resp.ID)
+	if err != nil {
+		t.Fatalf("GetAlbumPhoto after patch: %v", err)
+	}
+	if updated.LocationName != "" || updated.LocationLat == nil || updated.LocationLng == nil {
+		t.Fatalf("updated location = (%q, %v, %v)", updated.LocationName, updated.LocationLat, updated.LocationLng)
+	}
+
+	// Reject invalid non-Google URLs cleanly with 422.
+	badPatch := env.albumJSON(t, http.MethodPatch, "/album/photos/"+idStr, url.Values{
+		"taken_at": {testNow.In(env.server.loc).Format("2006-01-02T15:04:05")},
+		"location": {"https://example.com/not-maps"},
+	})
+	if badPatch.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("bad location patch = %d, want 422\n%s", badPatch.Code, badPatch.Body.String())
+	}
+}

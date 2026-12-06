@@ -31,7 +31,7 @@ const (
 	maxAlbumDays      = 7
 	albumDayLoadCap   = 500
 	albumFieldLimit   = 4 << 10
-	maxAlbumParts     = 8
+	maxAlbumParts     = 12
 )
 
 var (
@@ -373,6 +373,8 @@ func (s *Server) albumRow(photo album.Photo, birthDate time.Time) view.AlbumRow 
 		Tags:          tags,
 		FirstTag:      firstTag,
 		ExtraTagCount: extraCount,
+		LocationLabel: album.LocationDisplay(photo.LocationName, photo.LocationLat, photo.LocationLng),
+		LocationURL:   album.LocationMapsURL(photo.LocationName, photo.LocationLat, photo.LocationLng),
 		AgeLabel:      view.FormatBabyAge(birthDate, photo.TakenAt, s.loc),
 		RecapLabel:    view.PhotoRecapLabel(photo.TakenAt, now, s.loc),
 	}
@@ -413,6 +415,7 @@ type albumUploadInput struct {
 	source     string
 	caption    string
 	tag        string
+	location   string
 	loadedFrom string
 }
 
@@ -464,6 +467,11 @@ func (s *Server) handleAlbumUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	tag := album.NormalizeTag(input.tag)
 	if err := album.ValidateTag(tag); err != nil {
+		s.albumUploadError(w, r, wantsJSON, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	locName, locLat, locLng, err := album.ParseLocation(input.location)
+	if err != nil {
 		s.albumUploadError(w, r, wantsJSON, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
@@ -522,6 +530,9 @@ func (s *Server) handleAlbumUpload(w http.ResponseWriter, r *http.Request) {
 		TakenAtSource: source,
 		Caption:       strings.TrimSpace(input.caption),
 		Tag:           tag,
+		LocationName:  locName,
+		LocationLat:   locLat,
+		LocationLng:   locLng,
 		Width:         width,
 		Height:        height,
 		Bytes:         int64(len(input.full)),
@@ -675,7 +686,7 @@ func parseAlbumUpload(r *http.Request) (*albumUploadInput, error) {
 			case "photo":
 				single = body
 			}
-		case "upload_id", "taken_at", "taken_at_source", "caption", "tag", "loaded_before":
+		case "upload_id", "taken_at", "taken_at_source", "caption", "tag", "location", "loaded_before":
 			body, err := readAlbumPart(part, albumFieldLimit)
 			_ = part.Close()
 			if err != nil {
@@ -693,6 +704,8 @@ func parseAlbumUpload(r *http.Request) (*albumUploadInput, error) {
 				input.caption = value
 			case "tag":
 				input.tag = value
+			case "location":
+				input.location = value
 			case "loaded_before":
 				input.loadedFrom = value
 			}
@@ -939,16 +952,18 @@ func (s *Server) buildAlbumEdit(ctx context.Context, photo album.Photo) *view.Al
 		activeTags[t] = true
 	}
 	return &view.AlbumEditView{
-		ID:         photo.ID,
-		TimeInput:  photo.TakenAt.In(s.loc).Format("2006-01-02T15:04:05"),
-		Caption:    photo.Caption,
-		CaptionMax: album.MaxCaption,
-		Favorite:   photo.Favorite,
-		Tag:        photo.Tag,
-		TagMax:     album.MaxTagsTotal,
-		TagPresets: tags,
-		ActiveTags: activeTags,
-		FullLabel:  view.PhotoDateTime(photo.TakenAt, now, s.loc),
+		ID:          photo.ID,
+		TimeInput:   photo.TakenAt.In(s.loc).Format("2006-01-02T15:04:05"),
+		Caption:     photo.Caption,
+		CaptionMax:  album.MaxCaption,
+		Favorite:    photo.Favorite,
+		Tag:         photo.Tag,
+		TagMax:      album.MaxTagsTotal,
+		TagPresets:  tags,
+		ActiveTags:  activeTags,
+		Location:    album.LocationInput(photo.LocationName, photo.LocationLat, photo.LocationLng),
+		LocationMax: album.MaxLocation,
+		FullLabel:   view.PhotoDateTime(photo.TakenAt, now, s.loc),
 	}
 }
 
@@ -1017,6 +1032,7 @@ func (s *Server) handleAlbumUpdate(w http.ResponseWriter, r *http.Request) {
 	edit.TimeInput = strings.TrimSpace(r.FormValue("taken_at"))
 	edit.Caption = strings.TrimSpace(r.FormValue("caption"))
 	edit.Tag = album.NormalizeTag(r.FormValue("tag"))
+	edit.Location = strings.TrimSpace(r.FormValue("location"))
 	if r.Form.Has("favorite") || r.Form.Has("favorite_present") {
 		fav := strings.TrimSpace(r.FormValue("favorite"))
 		edit.Favorite = fav == "1" || fav == "true" || fav == "on"
@@ -1053,8 +1069,19 @@ func (s *Server) handleAlbumUpdate(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+	locName, locLat, locLng, err := album.ParseLocation(edit.Location)
+	if err != nil {
+		var validation *album.ValidationError
+		if errors.As(err, &validation) {
+			edit.LocationErr = validation.Message
+			s.albumEditError(w, r, edit, http.StatusUnprocessableEntity, "", map[string]string{"location": validation.Message})
+			return
+		}
+		s.serverError(w, r, err)
+		return
+	}
 
-	updated, err := s.store.UpdateAlbumPhotoDetails(r.Context(), id, takenAt, edit.Caption, edit.Tag, edit.Favorite)
+	updated, err := s.store.UpdateAlbumPhotoDetails(r.Context(), id, takenAt, edit.Caption, edit.Tag, locName, locLat, locLng, edit.Favorite)
 	if errors.Is(err, album.ErrNotFound) {
 		s.albumEditError(w, r, nil, http.StatusNotFound, "That photo isn't here anymore.", nil)
 		return
@@ -1184,6 +1211,7 @@ func (s *Server) albumEditError(w http.ResponseWriter, r *http.Request, edit *vi
 	edit.TimeErr = fields["taken_at"]
 	edit.CaptionErr = fields["caption"]
 	edit.TagErr = fields["tag"]
+	edit.LocationErr = fields["location"]
 	data.AlbumEdit = edit
 	page, err := s.buildAlbum(r.Context(), time.Time{}, store.AlbumFilter{})
 	if err != nil {
