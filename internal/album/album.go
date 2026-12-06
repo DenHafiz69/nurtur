@@ -66,6 +66,9 @@ type Photo struct {
 	Caption       string
 	Favorite      bool
 	Tag           string
+	LocationName  string
+	LocationLat   *float64
+	LocationLng   *float64
 	Width         int
 	Height        int
 	Bytes         int64

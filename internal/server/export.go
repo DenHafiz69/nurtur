@@ -66,20 +66,25 @@ func (s *Server) handleExportJSON(w http.ResponseWriter, r *http.Request) {
 		DeletedAt string `json:"deleted_at,omitempty"`
 	}
 	type albumJSON struct {
-		ID            int64  `json:"id"`
-		UploadID      string `json:"upload_id"`
-		TakenAt       string `json:"taken_at"`
-		TakenAtSource string `json:"taken_at_source"`
-		Caption       string `json:"caption,omitempty"`
-		Width         int    `json:"width"`
-		Height        int    `json:"height"`
-		Bytes         int64  `json:"bytes"`
-		ThumbBytes    int64  `json:"thumb_bytes"`
-		ContentType   string `json:"content_type"`
-		FullKey       string `json:"full_key"`
-		ThumbKey      string `json:"thumb_key"`
-		CreatedAt     string `json:"created_at"`
-		DeletedAt     string `json:"deleted_at,omitempty"`
+		ID            int64    `json:"id"`
+		UploadID      string   `json:"upload_id"`
+		TakenAt       string   `json:"taken_at"`
+		TakenAtSource string   `json:"taken_at_source"`
+		Caption       string   `json:"caption,omitempty"`
+		Tag           string   `json:"tag,omitempty"`
+		LocationName  string   `json:"location_name,omitempty"`
+		LocationLat   *float64 `json:"location_lat,omitempty"`
+		LocationLng   *float64 `json:"location_lng,omitempty"`
+		Favorite      bool     `json:"favorite,omitempty"`
+		Width         int      `json:"width"`
+		Height        int      `json:"height"`
+		Bytes         int64    `json:"bytes"`
+		ThumbBytes    int64    `json:"thumb_bytes"`
+		ContentType   string   `json:"content_type"`
+		FullKey       string   `json:"full_key"`
+		ThumbKey      string   `json:"thumb_key"`
+		CreatedAt     string   `json:"created_at"`
+		DeletedAt     string   `json:"deleted_at,omitempty"`
 	}
 	type bottleJSON struct {
 		ID        int64  `json:"id"`
@@ -237,6 +242,11 @@ func (s *Server) handleExportJSON(w http.ResponseWriter, r *http.Request) {
 			TakenAt:       view.ISO(photo.TakenAt),
 			TakenAtSource: string(photo.TakenAtSource),
 			Caption:       photo.Caption,
+			Tag:           photo.Tag,
+			LocationName:  photo.LocationName,
+			LocationLat:   photo.LocationLat,
+			LocationLng:   photo.LocationLng,
+			Favorite:      photo.Favorite,
 			Width:         photo.Width,
 			Height:        photo.Height,
 			Bytes:         photo.Bytes,
@@ -492,9 +502,14 @@ func (s *Server) handleExportSQL(w http.ResponseWriter, r *http.Request) {
 			sqlText(string(sol.Reaction)), sqlNullable(sol.Notes), sqlText(view.ISO(sol.CreatedAt)), sqlTimePtr(sol.DeletedAt))
 	}
 	for _, photo := range albums {
-		fmt.Fprintf(&b, "INSERT INTO album_photos (id, account_id, upload_id, taken_at, taken_at_source, caption, width, height, bytes, thumb_bytes, content_type, full_key, thumb_key, created_at, deleted_at) VALUES (%d, 0, %s, %s, %s, %s, %d, %d, %d, %d, %s, %s, %s, %s, %s);\n",
+		fav := 0
+		if photo.Favorite {
+			fav = 1
+		}
+		fmt.Fprintf(&b, "INSERT INTO album_photos (id, account_id, upload_id, taken_at, taken_at_source, caption, tag, location_name, location_lat, location_lng, favorite, width, height, bytes, thumb_bytes, content_type, full_key, thumb_key, created_at, deleted_at) VALUES (%d, 0, %s, %s, %s, %s, %s, %s, %s, %s, %d, %d, %d, %d, %d, %s, %s, %s, %s, %s);\n",
 			photo.ID, sqlText(photo.UploadID), sqlText(view.ISO(photo.TakenAt)), sqlText(string(photo.TakenAtSource)),
-			sqlNullable(photo.Caption), photo.Width, photo.Height, photo.Bytes, photo.ThumbBytes,
+			sqlNullable(photo.Caption), sqlText(photo.Tag), sqlText(photo.LocationName), sqlFloatPtr(photo.LocationLat), sqlFloatPtr(photo.LocationLng), fav,
+			photo.Width, photo.Height, photo.Bytes, photo.ThumbBytes,
 			sqlText(photo.ContentType), sqlText(photo.FullKey), sqlText(photo.ThumbKey),
 			sqlText(view.ISO(photo.CreatedAt)), sqlTimePtr(photo.DeletedAt))
 	}
@@ -624,6 +639,13 @@ func sqlTimePtr(t *time.Time) string {
 		return "NULL"
 	}
 	return sqlText(view.ISO(*t))
+}
+
+func sqlFloatPtr(v *float64) string {
+	if v == nil {
+		return "NULL"
+	}
+	return strconv.FormatFloat(*v, 'f', -1, 64)
 }
 
 const (

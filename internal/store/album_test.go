@@ -275,7 +275,7 @@ func TestAlbumFavoritesAndTags(t *testing.T) {
 	if _, err := st.SetAlbumPhotoFavorite(ctx, p1.ID, true); err != nil {
 		t.Fatalf("SetAlbumPhotoFavorite: %v", err)
 	}
-	if _, err := st.UpdateAlbumPhotoDetails(ctx, p2.ID, p2.TakenAt, "First smile!", "#first-smile", false); err != nil {
+	if _, err := st.UpdateAlbumPhotoDetails(ctx, p2.ID, p2.TakenAt, "First smile!", "#first-smile", "", nil, nil, false); err != nil {
 		t.Fatalf("UpdateAlbumPhotoDetails: %v", err)
 	}
 

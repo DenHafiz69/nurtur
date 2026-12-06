@@ -289,25 +289,30 @@ type AlbumRow struct {
 	Tags          []string
 	FirstTag      string
 	ExtraTagCount int
+	LocationLabel string
+	LocationURL   string
 	AgeLabel      string
 	RecapLabel    string
 }
 
 // AlbumEditView backs the date and caption sheet.
 type AlbumEditView struct {
-	ID         int64
-	TimeInput  string
-	Caption    string
-	CaptionMax int
-	Favorite   bool
-	Tag        string
-	TagMax     int
-	TagPresets []string
-	ActiveTags map[string]bool
-	FullLabel  string
-	TimeErr    string
-	CaptionErr string
-	TagErr     string
+	ID          int64
+	TimeInput   string
+	Caption     string
+	CaptionMax  int
+	Favorite    bool
+	Tag         string
+	TagMax      int
+	TagPresets  []string
+	ActiveTags  map[string]bool
+	Location    string
+	LocationMax int
+	LocationErr string
+	FullLabel   string
+	TimeErr     string
+	CaptionErr  string
+	TagErr      string
 }
 
 // AlbumCalendarDay is one cell in the Telegram-style album date picker.

@@ -45,6 +45,10 @@
     <span class="field-label">Hashtags</span>
     <input type="text" name="tag" maxlength="200" placeholder="#first-smile #family-time">
   </label>
+  <label class="field">
+    <span class="field-label">Location</span>
+    <input type="text" name="location" maxlength="250" placeholder="Place name, GPS, or Google Maps link">
+  </label>
   <p class="sheet-copy">Without JavaScript, the photo is stored as-is. Date and time come from the upload.</p>
   <button type="submit" class="btn btn-primary">Upload photo</button>
 </form>
@@ -120,6 +124,11 @@
           {{end}}
         </div>
       </div>
+      <label class="field">
+        <span class="field-label">Location</span>
+        <input type="text" name="location" maxlength="250" placeholder="Place name, GPS, or Google Maps link">
+        <span class="field-hint" data-album-location-hint hidden></span>
+      </label>
       <div class="sheet-actions">
         <button type="button" class="btn btn-ghost" data-album-upload-cancel>Cancel</button>
         <button type="submit" class="btn btn-primary">Upload</button>
@@ -134,6 +143,7 @@
       <div class="album-viewer-copy">
         <p id="album-viewer-date" class="album-viewer-date" data-album-viewer-date></p>
         <p class="album-viewer-meta" data-album-viewer-meta hidden></p>
+        <a class="album-viewer-location" data-album-viewer-location href="#" target="_blank" rel="noopener noreferrer" hidden>{{icon "pin"}}<span data-album-viewer-location-label></span></a>
       </div>
       <button type="button" class="icon-btn album-viewer-close" data-album-viewer-close aria-label="Close photo">{{icon "close"}}</button>
     </header>
@@ -189,6 +199,11 @@
       {{end}}
       <span class="field-error" role="alert" data-album-edit-error="tag">{{.AlbumEdit.TagErr}}</span>
     </div>
+    <label class="field">
+      <span class="field-label">Location</span>
+      <input type="text" name="location" value="{{.AlbumEdit.Location}}" maxlength="{{.AlbumEdit.LocationMax}}" placeholder="Place name, GPS, or Google Maps link">
+      <span class="field-error" role="alert" data-album-edit-error="location">{{.AlbumEdit.LocationErr}}</span>
+    </label>
     <label class="album-fav-toggle">
       <input type="hidden" name="favorite_present" value="1">
       <input type="checkbox" name="favorite" value="1"{{if .AlbumEdit.Favorite}} checked{{end}}>
@@ -240,7 +255,7 @@
 {{define "album-day-fragment"}}{{range .Album.Days}}{{template "album-day" .}}{{end}}{{end}}
 
 {{define "album-tile"}}
-<a id="album-photo-{{.ID}}" class="album-tile" href="{{.FullURL}}" data-photo-id="{{.ID}}" data-taken-at="{{iso .TakenAt}}" data-full-label="{{.FullLabel}}" data-caption="{{.Caption}}" data-favorite="{{if .Favorite}}1{{else}}0{{end}}" data-tag="{{.Tag}}" data-age-label="{{.AgeLabel}}" data-recap-label="{{.RecapLabel}}" data-edit-url="/album/photos/{{.ID}}/edit" data-download-url="{{.FullURL}}?download=1" aria-label="{{.Alt}}">
+<a id="album-photo-{{.ID}}" class="album-tile" href="{{.FullURL}}" data-photo-id="{{.ID}}" data-taken-at="{{iso .TakenAt}}" data-full-label="{{.FullLabel}}" data-caption="{{.Caption}}" data-favorite="{{if .Favorite}}1{{else}}0{{end}}" data-tag="{{.Tag}}" data-age-label="{{.AgeLabel}}" data-recap-label="{{.RecapLabel}}" data-location-label="{{.LocationLabel}}" data-location-url="{{.LocationURL}}" data-edit-url="/album/photos/{{.ID}}/edit" data-download-url="{{.FullURL}}?download=1" aria-label="{{.Alt}}">
   <span class="album-tile-frame is-{{.AspectRatio}}">
     <img src="{{.ThumbURL}}" alt="{{.Alt}}" width="{{.Width}}" height="{{.Height}}" loading="lazy" decoding="async">
     {{if .Favorite}}<span class="album-tile-fav" aria-label="Favorite">{{icon "star"}}</span>{{end}}

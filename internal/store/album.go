@@ -12,7 +12,7 @@ import (
 	"nurtur/internal/album"
 )
 
-const albumColumns = `id, account_id, upload_id, taken_at, taken_at_source, COALESCE(caption, ''), favorite, COALESCE(tag, ''), width, height, bytes, thumb_bytes, content_type, full_key, thumb_key, created_at, deleted_at`
+const albumColumns = `id, account_id, upload_id, taken_at, taken_at_source, COALESCE(caption, ''), favorite, COALESCE(tag, ''), COALESCE(location_name, ''), location_lat, location_lng, width, height, bytes, thumb_bytes, content_type, full_key, thumb_key, created_at, deleted_at`
 
 // AlbumFilter narrows album queries to favorites or a single milestone tag.
 type AlbumFilter struct {
@@ -57,9 +57,10 @@ func (s *Store) CreateAlbumPhoto(ctx context.Context, photo album.Photo) (album.
 	}
 	res, err := s.db.ExecContext(ctx, `
 		INSERT INTO album_photos (
-			account_id, upload_id, taken_at, taken_at_source, caption, favorite, tag, width, height,
-			bytes, thumb_bytes, content_type, full_key, thumb_key, created_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			account_id, upload_id, taken_at, taken_at_source, caption, favorite, tag,
+			location_name, location_lat, location_lng,
+			width, height, bytes, thumb_bytes, content_type, full_key, thumb_key, created_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		photo.AccountID,
 		photo.UploadID,
 		encodeTime(photo.TakenAt),
@@ -67,6 +68,9 @@ func (s *Store) CreateAlbumPhoto(ctx context.Context, photo album.Photo) (album.
 		nullableString(photo.Caption),
 		favInt,
 		photo.Tag,
+		strings.TrimSpace(photo.LocationName),
+		nullableFloat(photo.LocationLat),
+		nullableFloat(photo.LocationLng),
 		photo.Width,
 		photo.Height,
 		photo.Bytes,
@@ -389,8 +393,8 @@ func (s *Store) UpdateAlbumPhoto(ctx context.Context, id int64, takenAt time.Tim
 	return photo, nil
 }
 
-// UpdateAlbumPhotoDetails updates capture date, caption, milestone tag, and favorite state.
-func (s *Store) UpdateAlbumPhotoDetails(ctx context.Context, id int64, takenAt time.Time, caption, tag string, favorite bool) (album.Photo, error) {
+// UpdateAlbumPhotoDetails updates capture date, caption, milestone tags, location, and favorite state.
+func (s *Store) UpdateAlbumPhotoDetails(ctx context.Context, id int64, takenAt time.Time, caption, tag, locationName string, locationLat, locationLng *float64, favorite bool) (album.Photo, error) {
 	tag = strings.TrimSpace(tag)
 	if err := album.ValidateTag(tag); err != nil {
 		return album.Photo{}, err
@@ -401,10 +405,11 @@ func (s *Store) UpdateAlbumPhotoDetails(ctx context.Context, id int64, takenAt t
 	}
 	res, err := s.db.ExecContext(ctx, `
 		UPDATE album_photos
-		SET taken_at = ?, taken_at_source = ?, caption = ?, tag = ?, favorite = ?
+		SET taken_at = ?, taken_at_source = ?, caption = ?, tag = ?, location_name = ?, location_lat = ?, location_lng = ?, favorite = ?
 		WHERE id = ? AND account_id = ? AND deleted_at IS NULL`,
 		encodeTime(normalizeTime(takenAt)), string(album.SourceManual),
-		nullableString(strings.TrimSpace(caption)), tag, favInt,
+		nullableString(strings.TrimSpace(caption)), tag, strings.TrimSpace(locationName),
+		nullableFloat(locationLat), nullableFloat(locationLng), favInt,
 		id, AccountID(ctx))
 	if err != nil {
 		return album.Photo{}, fmt.Errorf("store: update album photo details: %w", err)
@@ -551,6 +556,13 @@ func (s *Store) albumPhotoByUploadID(ctx context.Context, uploadID string) (albu
 	return photo, nil
 }
 
+func nullableFloat(v *float64) any {
+	if v == nil {
+		return nil
+	}
+	return *v
+}
+
 func scanAlbumPhoto(s scanner) (album.Photo, error) {
 	var (
 		photo   album.Photo
@@ -559,6 +571,9 @@ func scanAlbumPhoto(s scanner) (album.Photo, error) {
 		caption string
 		fav     int
 		tag     string
+		locName string
+		locLat  sql.NullFloat64
+		locLng  sql.NullFloat64
 		created string
 		deleted sql.NullString
 	)
@@ -571,6 +586,9 @@ func scanAlbumPhoto(s scanner) (album.Photo, error) {
 		&caption,
 		&fav,
 		&tag,
+		&locName,
+		&locLat,
+		&locLng,
 		&photo.Width,
 		&photo.Height,
 		&photo.Bytes,
@@ -597,5 +615,14 @@ func scanAlbumPhoto(s scanner) (album.Photo, error) {
 	photo.Caption = caption
 	photo.Favorite = fav != 0
 	photo.Tag = tag
+	photo.LocationName = locName
+	if locLat.Valid {
+		v := locLat.Float64
+		photo.LocationLat = &v
+	}
+	if locLng.Valid {
+		v := locLng.Float64
+		photo.LocationLng = &v
+	}
 	return photo, nil
 }
