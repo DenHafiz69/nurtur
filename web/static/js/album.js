@@ -73,33 +73,59 @@
     }
   });
 
+  function parseTagList(raw) {
+    var trimmed = (raw || "").trim();
+    if (!trimmed) return [];
+    var chunks;
+    if (trimmed.indexOf(",") >= 0) {
+      chunks = trimmed.split(",");
+    } else if (trimmed.split("#").length > 2) {
+      chunks = trimmed.split("#").filter(function (p) { return p.trim() !== ""; }).map(function (p) { return "#" + p; });
+    } else {
+      chunks = [trimmed];
+    }
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < chunks.length; i++) {
+      var body = chunks[i].trim().replace(/^#+/, "").trim();
+      if (!body) continue;
+      var tok = "#" + body.split(/\s+/).join("-");
+      var key = tok.toLowerCase();
+      if (seen[key]) continue;
+      seen[key] = true;
+      out.push(tok);
+    }
+    return out;
+  }
+
   function syncTagPresets(scope, value) {
     if (!scope) return;
-    var trimmed = (value || "").trim();
+    var active = {};
+    parseTagList(value).forEach(function (t) { active[t.toLowerCase()] = true; });
     var chips = scope.querySelectorAll("[data-album-tag-preset]");
     for (var i = 0; i < chips.length; i++) {
       var preset = chips[i].getAttribute("data-album-tag-preset") || "";
-      chips[i].classList.toggle("is-active", trimmed !== "" && trimmed.toLowerCase() === preset.toLowerCase());
+      chips[i].classList.toggle("is-active", !!active[preset.toLowerCase()]);
     }
   }
 
-  function rememberTagPreset(tag) {
-    var trimmed = (tag || "").trim();
-    if (!trimmed) return;
+  function rememberTagPreset(tagStr) {
     var container = document.querySelector("#album-upload-meta [data-album-tag-choices]");
     if (!container) return;
-    var chips = container.querySelectorAll("[data-album-tag-preset]");
-    for (var i = 0; i < chips.length; i++) {
-      var existing = chips[i].getAttribute("data-album-tag-preset") || "";
-      if (existing.toLowerCase() === trimmed.toLowerCase()) return;
-    }
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "album-tag-chip";
-    btn.setAttribute("data-album-tag-preset", trimmed);
-    btn.textContent = trimmed;
-    container.appendChild(btn);
-    container.hidden = false;
+    parseTagList(tagStr).forEach(function (trimmed) {
+      var chips = container.querySelectorAll("[data-album-tag-preset]");
+      for (var i = 0; i < chips.length; i++) {
+        var existing = chips[i].getAttribute("data-album-tag-preset") || "";
+        if (existing.toLowerCase() === trimmed.toLowerCase()) return;
+      }
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "album-tag-chip";
+      btn.setAttribute("data-album-tag-preset", trimmed);
+      btn.textContent = trimmed;
+      container.appendChild(btn);
+      container.hidden = false;
+    });
   }
 
   function openUploadMeta(files) {
@@ -180,7 +206,20 @@
       var input = scope ? scope.querySelector("[data-album-tag-input]") : null;
       if (input) {
         var preset = chip.getAttribute("data-album-tag-preset") || "";
-        input.value = input.value.trim().toLowerCase() === preset.toLowerCase() ? "" : preset;
+        var list = parseTagList(input.value);
+        var idx = -1;
+        for (var j = 0; j < list.length; j++) {
+          if (list[j].toLowerCase() === preset.toLowerCase()) {
+            idx = j;
+            break;
+          }
+        }
+        if (idx >= 0) {
+          list.splice(idx, 1);
+        } else if (preset) {
+          list.push(preset);
+        }
+        input.value = list.join(" ");
         syncTagPresets(scope, input.value);
       }
     }
@@ -553,9 +592,10 @@
     var errors = data.errors || {};
     setEditError(form, "taken_at", errors.taken_at);
     setEditError(form, "caption", errors.caption);
+    setEditError(form, "tag", errors.tag);
     var general = form.querySelector('[data-album-edit-error="general"]');
     var message = data.error || "";
-    if (!message && (errors.taken_at || errors.caption)) {
+    if (!message && (errors.taken_at || errors.caption || errors.tag)) {
       message = "Check the highlighted fields and try again.";
     }
     if (!message) message = "Couldn't save that. Try again.";

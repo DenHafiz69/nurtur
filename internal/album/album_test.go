@@ -162,8 +162,13 @@ func TestNormalizeAndValidateTag(t *testing.T) {
 		{"# family   time ", "#family-time", false},
 		{"beach", "#beach", false},
 		{"#beach", "#beach", false},
+		{"#beach #family", "#beach #family", false},
+		{"#beach #family #beach", "#beach #family", false},
+		{"beach, family time, #outing", "#beach #family-time #outing", false},
+		{"#first smile #beach", "#first-smile #beach", false},
 		{"#", "#", true},
 		{strings.Repeat("a", MaxTag+1), "#" + strings.Repeat("a", MaxTag+1), true},
+		{"#a #b #c #d #e #f #g #h #i", "#a #b #c #d #e #f #g #h #i", true},
 	}
 	for _, tc := range cases {
 		got := NormalizeTag(tc.raw)

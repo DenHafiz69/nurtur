@@ -42,8 +42,8 @@
     <input type="text" name="caption" maxlength="{{.Album.CaptionMax}}" placeholder="A little note about this moment">
   </label>
   <label class="field">
-    <span class="field-label">Hashtag</span>
-    <input type="text" name="tag" maxlength="32" placeholder="#first-smile or #family-time">
+    <span class="field-label">Hashtags</span>
+    <input type="text" name="tag" maxlength="200" placeholder="#first-smile #family-time">
   </label>
   <p class="sheet-copy">Without JavaScript, the photo is stored as-is. Date and time come from the upload.</p>
   <button type="submit" class="btn btn-primary">Upload photo</button>
@@ -111,8 +111,8 @@
       </label>
       <div class="field">
         <label class="field">
-          <span class="field-label">Hashtag</span>
-          <input type="text" name="tag" maxlength="32" placeholder="#first-smile or #family-time" data-album-tag-input>
+          <span class="field-label">Hashtags</span>
+          <input type="text" name="tag" maxlength="200" placeholder="#first-smile #family-time" data-album-tag-input>
         </label>
         <div class="album-tag-choices" role="group" aria-label="Suggested hashtags" data-album-tag-choices{{if not .Album.TagPresets}} hidden{{end}}>
           {{range .Album.TagPresets}}
@@ -177,13 +177,13 @@
     </label>
     <div class="field">
       <label class="field">
-        <span class="field-label">Hashtag</span>
-        <input type="text" name="tag" value="{{.AlbumEdit.Tag}}" maxlength="32" placeholder="#first-smile or #family-time" data-album-tag-input>
+        <span class="field-label">Hashtags</span>
+        <input type="text" name="tag" value="{{.AlbumEdit.Tag}}" maxlength="{{.AlbumEdit.TagMax}}" placeholder="#first-smile #family-time" data-album-tag-input>
       </label>
       {{if .AlbumEdit.TagPresets}}
       <div class="album-tag-choices" role="group" aria-label="Suggested hashtags">
         {{range .AlbumEdit.TagPresets}}
-        <button type="button" class="album-tag-chip{{if eq $.AlbumEdit.Tag .}} is-active{{end}}" data-album-tag-preset="{{.}}">{{.}}</button>
+        <button type="button" class="album-tag-chip{{if index $.AlbumEdit.ActiveTags .}} is-active{{end}}" data-album-tag-preset="{{.}}">{{.}}</button>
         {{end}}
       </div>
       {{end}}
@@ -244,7 +244,7 @@
   <span class="album-tile-frame is-{{.AspectRatio}}">
     <img src="{{.ThumbURL}}" alt="{{.Alt}}" width="{{.Width}}" height="{{.Height}}" loading="lazy" decoding="async">
     {{if .Favorite}}<span class="album-tile-fav" aria-label="Favorite">{{icon "star"}}</span>{{end}}
-    {{if .Tag}}<span class="album-tile-tag">{{.Tag}}</span>{{end}}
+    {{if .FirstTag}}<span class="album-tile-tag">{{.FirstTag}}{{if gt .ExtraTagCount 0}} +{{.ExtraTagCount}}{{end}}</span>{{end}}
   </span>
   <time class="album-tile-time" datetime="{{iso .TakenAt}}">{{.TimeLabel}}</time>
 </a>

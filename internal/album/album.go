@@ -17,8 +17,12 @@ import (
 const (
 	// MaxCaption is the longest caption the edit sheet accepts.
 	MaxCaption = 280
-	// MaxTag is the longest milestone tag the edit sheet accepts.
+	// MaxTag is the longest single hashtag the edit sheet accepts.
 	MaxTag = 32
+	// MaxTagsPerPhoto caps how many hashtags may be attached to one photo.
+	MaxTagsPerPhoto = 8
+	// MaxTagsTotal is the combined input length ceiling for multiple hashtags.
+	MaxTagsTotal = 200
 	// MaxDimension is the largest edge the browser may upload. It is a guard
 	// against decompression bombs, not a target size.
 	MaxDimension = 12000
@@ -196,30 +200,99 @@ var MilestoneTags = []string{
 	"#family",
 }
 
-// NormalizeTag trims a hashtag, joins any spaces with "-", and ensures it starts with #.
-func NormalizeTag(raw string) string {
+// ParseTags splits a raw hashtag input (space-separated #tags, comma-separated
+// tags, or a single tag phrase) into deduplicated canonical #hashtags.
+func ParseTags(raw string) []string {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
-		return ""
+		return nil
 	}
-	body := strings.TrimSpace(strings.TrimLeft(trimmed, "#"))
-	if body == "" {
-		return "#"
+
+	var chunks []string
+	switch {
+	case strings.Contains(trimmed, ","):
+		chunks = strings.Split(trimmed, ",")
+	case strings.Count(trimmed, "#") > 1:
+		parts := strings.Split(trimmed, "#")
+		for _, part := range parts {
+			if strings.TrimSpace(part) != "" {
+				chunks = append(chunks, "#"+part)
+			}
+		}
+	default:
+		chunks = []string{trimmed}
 	}
-	return "#" + strings.Join(strings.Fields(body), "-")
+
+	seen := make(map[string]bool, len(chunks))
+	var out []string
+	for _, chunk := range chunks {
+		c := strings.TrimSpace(chunk)
+		if c == "" {
+			continue
+		}
+		body := strings.TrimSpace(strings.TrimLeft(c, "#"))
+		var token string
+		if body == "" {
+			token = "#"
+		} else {
+			token = "#" + strings.Join(strings.Fields(body), "-")
+		}
+		key := strings.ToLower(token)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, token)
+	}
+	return out
 }
 
-// ValidateTag checks that a hashtag is non-empty after #, has no spaces, and fits within MaxTag runes.
+// NormalizeTag normalizes one or more hashtags into a canonical space-separated string.
+func NormalizeTag(raw string) string {
+	tags := ParseTags(raw)
+	if len(tags) == 0 {
+		return ""
+	}
+	return strings.Join(tags, " ")
+}
+
+// HasTag reports whether stored (a space-separated hashtag string) contains target.
+func HasTag(stored, target string) bool {
+	target = strings.TrimSpace(target)
+	if target == "" {
+		return false
+	}
+	for _, t := range ParseTags(stored) {
+		if strings.EqualFold(t, target) {
+			return true
+		}
+	}
+	return false
+}
+
+// ValidateTag checks one or more space-separated canonical hashtags.
 func ValidateTag(tag string) error {
 	trimmed := strings.TrimSpace(tag)
-	if trimmed == "#" {
-		return &ValidationError{Field: "tag", Message: "Add a word after # or leave it blank."}
+	if trimmed == "" {
+		return nil
 	}
-	if strings.ContainsAny(trimmed, " \t\n\r") {
-		return &ValidationError{Field: "tag", Message: "Hashtags cannot contain spaces."}
+	if utf8.RuneCountInString(trimmed) > MaxTagsTotal {
+		return &ValidationError{Field: "tag", Message: fmt.Sprintf("Keep hashtags under %d characters total.", MaxTagsTotal)}
 	}
-	if utf8.RuneCountInString(trimmed) > MaxTag {
-		return &ValidationError{Field: "tag", Message: fmt.Sprintf("Keep the tag under %d characters.", MaxTag)}
+	tokens := strings.Fields(trimmed)
+	if len(tokens) > MaxTagsPerPhoto {
+		return &ValidationError{Field: "tag", Message: fmt.Sprintf("Add up to %d hashtags per photo.", MaxTagsPerPhoto)}
+	}
+	for _, tok := range tokens {
+		if !strings.HasPrefix(tok, "#") {
+			return &ValidationError{Field: "tag", Message: "Hashtags cannot contain spaces."}
+		}
+		if tok == "#" {
+			return &ValidationError{Field: "tag", Message: "Add a word after # or leave it blank."}
+		}
+		if utf8.RuneCountInString(tok) > MaxTag {
+			return &ValidationError{Field: "tag", Message: fmt.Sprintf("Keep each tag under %d characters.", MaxTag)}
+		}
 	}
 	return nil
 }
