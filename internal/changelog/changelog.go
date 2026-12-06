@@ -30,6 +30,27 @@ type Section struct {
 // work out which notes an account has not seen yet.
 var releases = []Release{
 	{
+		Version: "v0.7.5",
+		Date:    "Dec 6, 2026",
+		Title:   "Album Location Tags, Multiple Hashtags, and Smoother Trend Bars",
+		Summary: "Album photos now support multiple hashtags and optional location tags with automatic EXIF GPS detection, plus smoother rounded corners on Trend bars.",
+		Sections: []Section{
+			{
+				Title: "Added",
+				Items: []string{
+					"Optional location tags for album photos: automatically detected from photo EXIF GPS when available, or entered manually as a Google Maps link, GPS coordinates, or place name, with a clickable Maps pin in the photo viewer.",
+					"Multiple hashtags per album photo (space- or comma-separated), with individual hashtag filtering and multi-select preset chips.",
+				},
+			},
+			{
+				Title: "Fixed",
+				Items: []string{
+					"Fixed pinched/sharp ends on SVG progress and balance bars in Trends so pill corners stay smoothly rounded.",
+				},
+			},
+		},
+	},
+	{
 		Version: "v0.7.4",
 		Date:    "Dec 3, 2026",
 		Title:   "Mother & Baby Views in Trends, Cycle Calendar, and Album Date Picker",
