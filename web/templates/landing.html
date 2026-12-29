@@ -27,7 +27,7 @@
         var theme = (mode === "day" || mode === "night") ? mode : auto;
         document.documentElement.dataset.theme = theme;
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", theme === "night" ? "#1a1621" : "#fff8f0");
+        if (meta) meta.setAttribute("content", theme === "night" ? "#141316" : "#fff8f0");
       } catch (e) {
         document.documentElement.classList.add("js");
       }
@@ -331,7 +331,7 @@
           var next = currentTheme() === "night" ? "day" : "night";
           root.dataset.theme = next;
           try { localStorage.setItem("nurtur.theme", next); } catch (e) {}
-          if (meta) meta.setAttribute("content", next === "night" ? "#1a1621" : "#fff8f0");
+          if (meta) meta.setAttribute("content", next === "night" ? "#141316" : "#fff8f0");
           syncThemeButton();
         });
         syncThemeButton();
