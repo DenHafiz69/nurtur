@@ -63,39 +63,51 @@
 :root[data-theme="night"] {
   color-scheme: dark;
 
-  /* Warm plum twilight: lifted surfaces, no pure black, color kept for accents. */
-  --bg: #1a1621;
-  --bg-dots: #26202e;
-  --surface: #2a2334;
-  --surface-soft: #342c40;
-  --ink: #f5eee9;
-  --ink-soft: #c0b5cb;
-  --ink-soft-strong: #d5cbe0;
-  --coral: #ff9f87;
-  --coral-soft: #74453c;
-  --on-coral: #2b1411;
-  --peach: #4a2f39;
-  --butter: #57431f;
-  --sage: #294633;
-  --sky: #244252;
-  --lilac: #3b3156;
-  --line: #4b405c;
-  --danger: #ff9d90;
-  --shadow: #0d0a11;
+  /* Warm Espresso & Slate: deep neutral charcoal, soft muted tints, low glare. */
+  --bg: #141316;
+  --bg-dots: #222026;
+  --surface: #1e1c21;
+  --surface-soft: #26232a;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --ink: #f2ede7;
+  --ink-soft: #a8a29e;
+  --ink-soft-strong: #c2bbb4;
+  --text-muted: #736e6b;
+  --coral: #e8927c;
+  --coral-soft: rgba(232, 146, 124, 0.35);
+  --on-coral: #261411;
+  --accent-nursing: #e8927c;
+  --accent-nursing-bg: rgba(232, 146, 124, 0.14);
+  --accent-diaper: #e3b35c;
+  --accent-diaper-bg: rgba(227, 179, 92, 0.14);
+  --accent-sleep: #7bc4a4;
+  --accent-sleep-bg: rgba(123, 196, 164, 0.14);
+  --accent-night-sleep: #a594e0;
+  --accent-night-sleep-bg: rgba(165, 148, 224, 0.14);
+  --fab-bg: #c96a55;
+  --fab-icon: #faf7f5;
+  --peach: rgba(232, 146, 124, 0.14);
+  --butter: rgba(227, 179, 92, 0.14);
+  --sage: rgba(123, 196, 164, 0.14);
+  --sky: rgba(140, 201, 234, 0.14);
+  --lilac: rgba(165, 148, 224, 0.14);
+  --line: #2e2b33;
+  --danger: #d96b6b;
+  --shadow: rgba(0, 0, 0, 0.32);
 
-  --focus: #ffc38f;
-  --timer: #ffc98f;
-  --glow: rgba(255, 159, 135, 0.22);
-  --dock-shadow: rgba(0, 0, 0, 0.38);
-  --toast-bg: #ffc98f;
-  --toast-fg: #2b1411;
+  --focus: #f0c674;
+  --timer: #e8927c;
+  --glow: rgba(232, 146, 124, 0.18);
+  --dock-shadow: rgba(0, 0, 0, 0.45);
+  --toast-bg: #26232a;
+  --toast-fg: #f2ede7;
 
-  --pip-body: #6b5324;
-  --pip-leaf: #294633;
-  --pip-leaf2: #31503c;
-  --pip-line: #f5eee9;
-  --pip-cheek: #74453c;
-  --pip-drop: #244252;
+  --pip-body: #6e5a34;
+  --pip-leaf: #2b4438;
+  --pip-leaf2: #355446;
+  --pip-line: #f2ede7;
+  --pip-cheek: #7d4a40;
+  --pip-drop: #243b47;
 }
 
 *,
@@ -385,6 +397,39 @@ body.app-body {
   color: var(--ink-soft);
 }
 
+:root[data-theme="night"] .sticker {
+  border: 1px solid var(--border-subtle);
+  background: var(--accent-nursing-bg);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+:root[data-theme="night"] .sticker-live {
+  border-color: rgba(227, 179, 92, 0.22);
+  background: rgba(227, 179, 92, 0.16);
+  color: #f0c674;
+}
+
+:root[data-theme="night"] .sticker-live .sticker-sep {
+  color: rgba(240, 198, 116, 0.7);
+}
+
+:root[data-theme="night"] .sticker-paused {
+  border-color: var(--border-subtle);
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+:root[data-theme="night"] .sticker-muted {
+  border-color: var(--border-subtle);
+  background: var(--surface-soft);
+  color: var(--ink-soft);
+}
+
+:root[data-theme="night"] .sticker-dot {
+  box-shadow: 0 0 0 3px rgba(232, 146, 124, 0.22);
+}
+
 /* ---------- Main / Today ---------- */
 
 .app-main {
@@ -472,32 +517,49 @@ body:not([data-view="album"]) .app-main {
   height: 18px;
 }
 
-/* At night the cards stay neutral and the tint moves into the icon chip, so
-   the dashboard reads as calm panels instead of three muddy color blocks. */
-:root[data-theme="night"] .status-card,
-:root[data-theme="night"] .status-card.tone-peach,
-:root[data-theme="night"] .status-card.tone-butter,
-:root[data-theme="night"] .status-card.tone-sage {
+/* At night, subtle top-down gradients and faint 1px borders keep the cards calm. */
+:root[data-theme="night"] .status-card {
+  border: 1px solid var(--border-subtle);
   background: var(--surface);
+  box-shadow: none;
+}
+
+:root[data-theme="night"] .status-card.tone-peach {
+  border-color: rgba(232, 146, 124, 0.15);
+  background: linear-gradient(180deg, rgba(232, 146, 124, 0.14) 0%, #1e1c21 100%);
+}
+
+:root[data-theme="night"] .status-card.tone-butter {
+  border-color: rgba(227, 179, 92, 0.15);
+  background: linear-gradient(180deg, rgba(227, 179, 92, 0.14) 0%, #1e1c21 100%);
+}
+
+:root[data-theme="night"] .status-card.tone-sage {
+  border-color: rgba(123, 196, 164, 0.15);
+  background: linear-gradient(180deg, rgba(123, 196, 164, 0.14) 0%, #1e1c21 100%);
 }
 
 :root[data-theme="night"] .status-card.is-active {
-  background: var(--surface-soft);
+  border-color: rgba(232, 146, 124, 0.35);
+}
+
+:root[data-theme="night"] .status-icon {
+  border: 0;
 }
 
 :root[data-theme="night"] .status-card.tone-peach .status-icon {
-  background: var(--peach);
-  color: var(--coral);
+  background: var(--accent-nursing-bg);
+  color: var(--accent-nursing);
 }
 
 :root[data-theme="night"] .status-card.tone-butter .status-icon {
-  background: var(--butter);
-  color: #ffd58a;
+  background: var(--accent-diaper-bg);
+  color: var(--accent-diaper);
 }
 
 :root[data-theme="night"] .status-card.tone-sage .status-icon {
-  background: var(--sage);
-  color: #a8e0bd;
+  background: var(--accent-sleep-bg);
+  color: var(--accent-sleep);
 }
 
 .status-label {
@@ -622,6 +684,16 @@ body:not([data-view="album"]) .app-main {
 .chip.chip-paused {
   background: var(--surface-soft);
   color: var(--ink-soft-strong);
+}
+
+:root[data-theme="night"] .feed-summary {
+  border: 1px solid var(--border-subtle);
+  box-shadow: none;
+}
+
+:root[data-theme="night"] .chip.chip-count {
+  background: rgba(227, 179, 92, 0.16);
+  color: #f0c674;
 }
 
 .feed-summary-stats {
@@ -756,6 +828,32 @@ body:not([data-view="album"]) .app-main {
   color: var(--ink);
 }
 
+:root[data-theme="night"] .feed-row {
+  border: 1px solid var(--border-subtle);
+  box-shadow: none;
+}
+
+:root[data-theme="night"] .feed-row.is-active {
+  border-color: rgba(232, 146, 124, 0.35);
+  background: linear-gradient(0deg, rgba(232, 146, 124, 0.08), rgba(232, 146, 124, 0.08)), #26232a;
+}
+
+:root[data-theme="night"] .event-icon {
+  border: 0;
+  background: var(--accent-nursing-bg);
+  color: var(--accent-nursing);
+}
+
+:root[data-theme="night"] .event-diaper .event-icon {
+  background: var(--accent-diaper-bg);
+  color: var(--accent-diaper);
+}
+
+:root[data-theme="night"] .event-sleep .event-icon {
+  background: var(--accent-night-sleep-bg);
+  color: var(--accent-night-sleep);
+}
+
 .event-title {
   font-weight: 800;
 }
@@ -842,6 +940,29 @@ body:not([data-view="album"]) .app-main {
 
 .icon-btn-danger {
   background: var(--surface);
+  color: var(--danger);
+}
+
+:root[data-theme="night"] .feed-actions .icon-btn {
+  border: 0;
+  background: transparent;
+  color: #8c8580;
+}
+
+:root[data-theme="night"] .feed-actions .icon-btn:hover,
+:root[data-theme="night"] .feed-actions .icon-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+}
+
+:root[data-theme="night"] .feed-actions .icon-btn-danger {
+  background: transparent;
+  color: #b86b6b;
+}
+
+:root[data-theme="night"] .feed-actions .icon-btn-danger:hover,
+:root[data-theme="night"] .feed-actions .icon-btn-danger:focus-visible {
+  background: rgba(217, 107, 107, 0.12);
   color: var(--danger);
 }
 
@@ -1011,6 +1132,13 @@ body.dock-open .app-main {
   transition: transform 90ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
+:root[data-theme="night"] .dock-drawer:not([open]) .dock-toggle {
+  border: 0;
+  background: var(--fab-bg);
+  color: var(--fab-icon);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
 /* The nav button is the plus once JavaScript is on; this summary stays as the
    no-JS fallback and as the grab handle while the drawer is open. */
 html.js .dock-drawer:not([open]) .dock-toggle {
@@ -1178,6 +1306,33 @@ body[data-view="album"] .dock-scrim {
   color: var(--coral);
 }
 
+:root[data-theme="night"] .tabbar {
+  border-top: 1px solid #26232a;
+  background: #19171b;
+  box-shadow: none;
+}
+
+:root[data-theme="night"] .tabbar-quick {
+  border: 0;
+  background: var(--fab-bg);
+  color: var(--fab-icon);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="night"] .tabbar-link {
+  color: var(--text-muted);
+}
+
+:root[data-theme="night"] .tabbar-link:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+}
+
+:root[data-theme="night"] .tabbar-link.is-active {
+  background: rgba(232, 146, 124, 0.12);
+  color: var(--accent-nursing);
+}
+
 /* The fixed shell reaches the physical screen edge (it extends past the iOS
    standalone viewport by the safe-area inset), so the base safe-area padding
    is the only lift the nav needs: the labels sit just above the home
@@ -1202,6 +1357,18 @@ body[data-view="album"] .dock-scrim {
 .timer-card.is-paused {
   border-color: var(--line);
   background: var(--surface-soft);
+}
+
+:root[data-theme="night"] .timer-card.is-nursing {
+  border: 1px solid rgba(232, 146, 124, 0.35);
+  background: var(--surface-soft);
+  box-shadow: none;
+}
+
+:root[data-theme="night"] .timer-card.is-paused {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-soft);
+  box-shadow: none;
 }
 
 .timer-card.is-idle {
@@ -1426,18 +1593,18 @@ body[data-view="album"] .dock-scrim {
 
 :root[data-theme="night"] .btn-left,
 :root[data-theme="night"] .btn-right {
-  border-color: var(--line);
-  background: #3b2620;
-  color: #f3a695;
+  border: 1px solid rgba(232, 146, 124, 0.15);
+  background: var(--accent-nursing-bg);
+  color: var(--accent-nursing);
 }
 
 :root[data-theme="night"] .btn-side.is-next {
-  border-color: #f3a695;
+  border-color: rgba(232, 146, 124, 0.45);
 }
 
 :root[data-theme="night"] .next-badge {
-  background: #f3a695;
-  color: #2b1411;
+  background: var(--accent-nursing);
+  color: var(--on-coral);
 }
 
 .btn-switch {
@@ -1510,9 +1677,9 @@ body[data-view="album"] .dock-scrim {
 :root[data-theme="night"] .diaper-wet,
 :root[data-theme="night"] .diaper-dirty,
 :root[data-theme="night"] .diaper-both {
-  border-color: var(--line);
-  background: #3a311b;
-  color: #f3c86b;
+  border: 1px solid rgba(227, 179, 92, 0.16);
+  background: var(--accent-diaper-bg);
+  color: #f0c674;
 }
 
 /* ---------- Sleep pill ---------- */
@@ -1545,7 +1712,8 @@ body[data-view="album"] .dock-scrim {
 }
 
 :root[data-theme="night"] .sleep-pill:not(.is-asleep) {
-  border-color: var(--line);
+  border: 1px solid var(--border-subtle);
+  box-shadow: none;
 }
 
 .sleep-pill:active {
@@ -1585,9 +1753,9 @@ body[data-view="album"] .dock-scrim {
 }
 
 :root[data-theme="night"] .sleep-icon {
-  border-color: var(--line);
-  background: #1e3328;
-  color: #7cd4a3;
+  border: 0;
+  background: var(--accent-sleep-bg);
+  color: var(--accent-sleep);
 }
 
 .sleep-icon .icon {
@@ -5961,9 +6129,9 @@ body.album-viewer-open .app-main {
 }
 
 :root[data-theme="night"] .bottle-pill {
-  border-color: var(--line);
-  background: #352338;
-  color: #ddb0e3;
+  border: 1px solid rgba(165, 148, 224, 0.16);
+  background: rgba(165, 148, 224, 0.14);
+  color: #c4b7f0;
 }
 
 .pump-grid {
@@ -6004,8 +6172,8 @@ body.album-viewer-open .app-main {
 }
 
 :root[data-theme="night"] .pump-pill {
-  border-color: var(--line);
-  background: #1e313d;
+  border: 1px solid rgba(140, 201, 234, 0.16);
+  background: rgba(140, 201, 234, 0.14);
   color: #8cc9ea;
 }
 
@@ -6021,8 +6189,8 @@ body.album-viewer-open .app-main {
 }
 
 :root[data-theme="night"] .pump-live {
-  border-color: var(--line);
-  background: #1e313d;
+  border: 1px solid rgba(140, 201, 234, 0.16);
+  background: rgba(140, 201, 234, 0.14);
   color: #8cc9ea;
 }
 
@@ -6118,7 +6286,7 @@ body.album-viewer-open .app-main {
 }
 
 :root[data-theme="night"] .manual-sheet-item {
-  border-color: var(--line);
+  border: 1px solid var(--border-subtle);
 }
 
 .manual-sheet-icon {
@@ -6140,11 +6308,11 @@ body.album-viewer-open .app-main {
 .manual-sheet-icon.tone-lavender { background: #f5e4f7; color: #8e5296; }
 .manual-sheet-icon.tone-sky { background: #dceef8; color: #3b7ea1; }
 
-:root[data-theme="night"] .manual-sheet-icon.tone-peach { background: #3b2620; color: #f3a695; }
-:root[data-theme="night"] .manual-sheet-icon.tone-butter { background: #3a311b; color: #f3c86b; }
-:root[data-theme="night"] .manual-sheet-icon.tone-sage { background: #1e3328; color: #7cd4a3; }
-:root[data-theme="night"] .manual-sheet-icon.tone-lavender { background: #352338; color: #ddb0e3; }
-:root[data-theme="night"] .manual-sheet-icon.tone-sky { background: #1e313d; color: #8cc9ea; }
+:root[data-theme="night"] .manual-sheet-icon.tone-peach { background: rgba(232, 146, 124, 0.14); color: #e8927c; }
+:root[data-theme="night"] .manual-sheet-icon.tone-butter { background: rgba(227, 179, 92, 0.14); color: #e3b35c; }
+:root[data-theme="night"] .manual-sheet-icon.tone-sage { background: rgba(123, 196, 164, 0.14); color: #7bc4a4; }
+:root[data-theme="night"] .manual-sheet-icon.tone-lavender { background: rgba(165, 148, 224, 0.14); color: #a594e0; }
+:root[data-theme="night"] .manual-sheet-icon.tone-sky { background: rgba(140, 201, 234, 0.14); color: #8cc9ea; }
 
 .manual-sheet-arrow {
   margin-left: auto;
@@ -6169,7 +6337,7 @@ body.album-viewer-open .app-main {
 }
 
 :root[data-theme="night"] .segmented-control {
-  border-color: var(--line);
+  border: 1px solid var(--border-subtle);
   background: var(--surface-soft);
 }
 
@@ -6220,7 +6388,7 @@ body.album-viewer-open .app-main {
 }
 
 :root[data-theme="night"] .segmented-option input:checked + span {
-  border-color: var(--coral);
+  border-color: rgba(232, 146, 124, 0.35);
   background: var(--surface);
   color: var(--coral);
 }
