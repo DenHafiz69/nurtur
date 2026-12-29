@@ -30,6 +30,24 @@ type Section struct {
 // work out which notes an account has not seen yet.
 var releases = []Release{
 	{
+		Version: "v0.7.6",
+		Date:    "Dec 29, 2026",
+		Title:   "Warm Espresso & Slate Dark Mode",
+		Summary: "Night mode now uses a softer warm charcoal palette with lighter borders, translucent category tints, and calmer row actions for easier 3 AM use.",
+		Sections: []Section{
+			{
+				Title: "Improved",
+				Items: []string{
+					"Replaced plum-tinted dark backgrounds with deep warm neutral charcoal (#141316, #1E1C21, #26232A) and soft warm off-white text (#F2EDE7).",
+					"Switched top summary cards to subtle top-down category gradients with faint 1px borders and removed heavy shadows on inactive timeline cards.",
+					"Updated active nursing pills and feed count badges to soft translucent amber instead of muddy brown/olive fills.",
+					"Made timeline edit and delete icons clean borderless buttons, refined the floating + button to terracotta (#C96A55) with a warm white icon, and softened the bottom navigation bar.",
+					"Matched night theme-color metadata and web app manifest background color to #141316.",
+				},
+			},
+		},
+	},
+	{
 		Version: "v0.7.5",
 		Date:    "Dec 6, 2026",
 		Title:   "Album Location Tags, Multiple Hashtags, and Smoother Trend Bars",
