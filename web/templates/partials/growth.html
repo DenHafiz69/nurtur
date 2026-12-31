@@ -6,7 +6,7 @@
     <button type="button" class="icon-btn" data-close-dialog aria-label="Close">{{icon "close"}}</button>
   </div>
   <p class="sheet-copy">Record weight, height, or head circumference.</p>
-  <form class="sheet-form" method="post" action="/growth" hx-post="/growth" hx-target="#status-strip" hx-swap="innerHTML" hx-disabled-elt="find button[type='submit']">
+  <form class="sheet-form" method="post" action="/growth" hx-post="/growth" hx-target="#toast-region" hx-swap="innerHTML" hx-disabled-elt="find button[type='submit']">
     <div class="field">
       <span class="field-label">Units</span>
       <div class="chip-options">
@@ -53,7 +53,7 @@
     <h2 id="action-dialog-title">Edit growth</h2>
     <button type="button" class="icon-btn" data-close-dialog aria-label="Close">{{icon "close"}}</button>
   </div>
-  <form class="sheet-form" method="post" action="/growth/{{.GrowthEdit.ID}}" hx-patch="/growth/{{.GrowthEdit.ID}}" hx-target="#status-strip" hx-swap="innerHTML" hx-disabled-elt="find button[type='submit']">
+  <form class="sheet-form" method="post" action="/growth/{{.GrowthEdit.ID}}" hx-patch="/growth/{{.GrowthEdit.ID}}" hx-target="#toast-region" hx-swap="innerHTML" hx-disabled-elt="find button[type='submit']">
     <div class="field">
       <span class="field-label">Units</span>
       <div class="chip-options">

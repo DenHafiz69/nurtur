@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
+	"nurtur/internal/analytics"
 	"nurtur/internal/growth"
 	"nurtur/internal/timeline"
 	"nurtur/internal/view"
@@ -97,26 +99,14 @@ func (s *Server) handleCreateGrowth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	opts := mutateResponse{
-		Primary: "status-strip",
-		Toast: &view.Toast{
-			Kind:         "success",
-			Message:      "Growth logged.",
-			ActionLabel:  "Edit",
-			ActionURL:    fmt.Sprintf("/growth/%d/sheet", m.ID),
-			ActionMethod: "get",
-			ActionTarget: "#action-dialog",
-		},
-		Trigger:          "sheet-saved",
-		TriggerAfterSwap: true,
-	}
-	if onTimeline(r) {
-		if row, rowErr := s.timelineRowByID(r.Context(), timeline.Growth, m.ID); rowErr == nil {
-			opts.Row = &row
-			opts.RowMode = "insert"
-		}
-	}
-	s.respond(w, r, opts)
+	s.respondGrowthMutation(w, r, m.ID, &view.Toast{
+		Kind:         "success",
+		Message:      "Growth logged.",
+		ActionLabel:  "Edit",
+		ActionURL:    fmt.Sprintf("/growth/%d/sheet", m.ID),
+		ActionMethod: "get",
+		ActionTarget: "#action-dialog",
+	}, "insert")
 }
 
 func (s *Server) handleGrowthEditPage(w http.ResponseWriter, r *http.Request) {
@@ -214,19 +204,64 @@ func (s *Server) handleUpdateGrowth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.respondGrowthMutation(w, r, m.ID, &view.Toast{
+		Kind:    "success",
+		Message: "Growth updated.",
+	}, "update")
+}
+
+func insightsQuery(r *http.Request) url.Values {
+	raw := r.Header.Get("HX-Current-URL")
+	if raw == "" {
+		raw = r.Referer()
+	}
+	if raw != "" {
+		if u, err := url.Parse(raw); err == nil {
+			if q := u.Query(); len(q) > 0 {
+				return q
+			}
+		}
+	}
+	return r.URL.Query()
+}
+
+func (s *Server) respondGrowthMutation(w http.ResponseWriter, r *http.Request, id int64, toast *view.Toast, rowMode string) {
+	if onInsights(r) {
+		if !isHTMX(r) {
+			http.Redirect(w, r, "/insights", http.StatusSeeOther)
+			return
+		}
+		q := insightsQuery(r)
+		viewMode := analytics.NormalizeView(q.Get("view"))
+		rangeDays := parseInsightsRange(q.Get("range"))
+		metric := analytics.NormalizeGrowthMetric(q.Get("growth"))
+		calMonth := q.Get("month")
+		insights, err := s.buildInsights(r.Context(), viewMode, rangeDays, metric, calMonth)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		data, err := s.buildPage(r.Context(), nonceFrom(r.Context()), toast)
+		if err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		data.View = "insights"
+		data.Insights = insights
+		s.writeFragments(w, r, http.StatusOK, "insights-body", data, false, []string{"toast-oob"}, "sheet-saved", true, "#insights-body", "outerHTML")
+		return
+	}
+
 	opts := mutateResponse{
-		Primary: "status-strip",
-		Toast: &view.Toast{
-			Kind:    "success",
-			Message: "Growth updated.",
-		},
+		Primary:          "status-strip",
+		Toast:            toast,
 		Trigger:          "sheet-saved",
 		TriggerAfterSwap: true,
 	}
 	if onTimeline(r) {
-		if row, rowErr := s.timelineRowByID(r.Context(), timeline.Growth, m.ID); rowErr == nil {
+		if row, rowErr := s.timelineRowByID(r.Context(), timeline.Growth, id); rowErr == nil {
 			opts.Row = &row
-			opts.RowMode = "replace"
+			opts.RowMode = rowMode
 		}
 	}
 	s.respond(w, r, opts)
@@ -294,9 +329,11 @@ func formatGrowthEventRow(m growth.Measurement, unit growth.Unit, loc *time.Loca
 		EditURL:      fmt.Sprintf("/growth/%d/sheet", m.ID),
 		EditTarget:   "#action-dialog",
 		DeleteURL:    fmt.Sprintf("/timeline/growth/%d", m.ID),
-		DeleteTarget: "#status-strip",
+		DeleteTarget: "closest li",
 		ActionLabel:  "growth at " + clockLabel,
 		KindClass:    "event-growth",
+		Timeline:     true,
+		RowID:        fmt.Sprintf("row-growth-%d", m.ID),
 		DeleteKey:    fmt.Sprintf("growth-%d", m.ID),
 		DayKey:       view.DateKey(m.LoggedAt, loc),
 	}

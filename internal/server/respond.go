@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"nurtur/internal/feed"
@@ -116,11 +118,12 @@ func (s *Server) respond(w http.ResponseWriter, r *http.Request, opts mutateResp
 		opts.Apply(data)
 	}
 
-	// Diaper forms target the always-present toast region so the request can
-	// be sent from either page. Point dashboard responses back at the status
-	// strip; the history page rewrites the response below.
+	// Forms that can submit from any view target the always-present toast region.
+	// Point dashboard responses back at the status strip; non-dashboard views
+	// rewrite the response below.
 	onHistory := onTimeline(r)
-	if opts.Primary == "status-strip" && !onHistory {
+	nonDashboard := onHistory || onNonDashboard(r)
+	if opts.Primary == "status-strip" && !nonDashboard {
 		opts.Retarget = "#status-strip"
 		opts.Reswap = "outerHTML"
 	}
@@ -183,7 +186,7 @@ func (s *Server) respond(w http.ResponseWriter, r *http.Request, opts mutateResp
 			}
 		}
 		oob = append(oob, opts.ExtraOOB...)
-		if onHistory {
+		if nonDashboard {
 			if opts.Primary == "status-strip" {
 				opts.Primary = "toast-primary"
 				opts.Retarget = "#toast-region"
@@ -193,6 +196,25 @@ func (s *Server) respond(w http.ResponseWriter, r *http.Request, opts mutateResp
 		}
 	}
 	s.writeFragments(w, r, opts.Status, opts.Primary, data, opts.TimerOOB, oob, opts.Trigger, opts.TriggerAfterSwap, opts.Retarget, opts.Reswap)
+}
+
+// onNonDashboard reports whether the browser is currently on a view that does
+// not render #status-strip or #timeline-today (e.g. /timeline, /insights,
+// /album, /settings, /changelog). When no current URL is provided, it defaults
+// to dashboard behavior.
+func onNonDashboard(r *http.Request) bool {
+	raw := r.Header.Get("HX-Current-URL")
+	if raw == "" {
+		raw = r.Referer()
+	}
+	if raw == "" {
+		return false
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	return strings.TrimRight(u.Path, "/") != ""
 }
 
 // timelineOOB drops companions that only exist on the dashboard.
