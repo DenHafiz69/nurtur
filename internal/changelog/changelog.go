@@ -30,6 +30,22 @@ type Section struct {
 // work out which notes an account has not seen yet.
 var releases = []Release{
 	{
+		Version: "v0.7.7",
+		Date:    "Dec 31, 2026",
+		Title:   "Growth Logging Fix",
+		Summary: "Saving and editing growth measurements now works from Insights, Timeline, and every other page.",
+		Sections: []Section{
+			{
+				Title: "Fixed",
+				Items: []string{
+					"Fixed growth log and edit forms failing to save when opened from Insights, Timeline, Album, Settings, or Changelog.",
+					"Updated Insights to refresh the growth chart and metrics immediately after logging or editing a measurement while keeping the active range and metric tab.",
+					"Fixed Timeline growth rows updating in place and deleting cleanly.",
+				},
+			},
+		},
+	},
+	{
 		Version: "v0.7.6",
 		Date:    "Dec 29, 2026",
 		Title:   "Warm Espresso & Slate Dark Mode",
